@@ -1,3 +1,4 @@
+import os
 import torch
 from pyannote.audio import Pipeline
 from pyannote.core import Annotation, Segment as PyannoteSegment
@@ -31,9 +32,15 @@ class Segment:
         return hash((self.start, self.end))
 
 def diarize_audio_segments(input_file):
+    hf_token = os.environ.get("HF_TOKEN")
+    if hf_token is None or not hf_token.strip():
+        raise RuntimeError(
+            "Missing required environment variable: HF_TOKEN"
+        )
+
     pipeline = Pipeline.from_pretrained(
         "pyannote/speaker-diarization-3.1",
-        use_auth_token="REMOVED_HF_TOKEN"
+        use_auth_token=hf_token
     )
     diarization = pipeline(input_file)
     diarize_df = pd.DataFrame(diarization.itertracks(yield_label=True), columns=['segment', 'label', 'speaker'])
