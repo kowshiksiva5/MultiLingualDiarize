@@ -148,6 +148,11 @@ Check each card before any use beyond running it on your own machine.
 
 No audio is in this repository.
 
+## Licence
+
+The code in this repository is under the MIT licence (see `LICENSE`). The models it downloads and the test data listed
+above keep their own licences.
+
 ## Files
 
 - `mixscribe/`: `cli.py` (the command and the auto-scaling loop), `pipeline.py` (decoding plans, retiming, the vote),
