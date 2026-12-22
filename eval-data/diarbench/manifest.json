@@ -1,0 +1,1475 @@
+{
+ "seed": 20261218,
+ "tune_share": 0.333,
+ "overlap_rule": "time-ordered: segments sorted by start time, then end time, then speaker, and joined",
+ "languages": {
+  "Telugu": {
+   "tune": [
+    {
+     "sample_id": "telugu_029",
+     "recording_id": "telugu_itw_003",
+     "type": "In the wild",
+     "seconds": 897.01,
+     "speakers": 5,
+     "audio_sha256": "1ad7b22115dd05be04f73175c76eb18e6c2752dacdf49d9bdd2f2e409cec2486"
+    },
+    {
+     "sample_id": "telugu_032",
+     "recording_id": "telugu_itw_006",
+     "type": "In the wild",
+     "seconds": 308.18,
+     "speakers": 2,
+     "audio_sha256": "b06d6f65e004e94a498fa8a55cdd6e9f7a4922d5bbe5360bac4d5a0e3664a616"
+    },
+    {
+     "sample_id": "telugu_033",
+     "recording_id": "telugu_itw_007",
+     "type": "In the wild",
+     "seconds": 50.41,
+     "speakers": 4,
+     "audio_sha256": "5a292913fe06eb8fb050a4e536c3ebb396743da61dee24564b81eb76b8a86912"
+    },
+    {
+     "sample_id": "telugu_037",
+     "recording_id": "telugu_itw_011",
+     "type": "In the wild",
+     "seconds": 82.01,
+     "speakers": 6,
+     "audio_sha256": "9e79023db372797f5a544453e361f1c5313df5d2202d5df5560c7f1f065844d8"
+    },
+    {
+     "sample_id": "telugu_038",
+     "recording_id": "telugu_itw_012",
+     "type": "In the wild",
+     "seconds": 969.57,
+     "speakers": 3,
+     "audio_sha256": "764da19a8d4aafef844bff97352a86126ee6047353ff636eedb0a9ea1d419923"
+    },
+    {
+     "sample_id": "telugu_041",
+     "recording_id": "telugu_itw_015",
+     "type": "In the wild",
+     "seconds": 83.01,
+     "speakers": 4,
+     "audio_sha256": "640ac85891e95828eef349e498dab534e7b9e44c6546498e543efe726bcb9c14"
+    },
+    {
+     "sample_id": "telugu_046",
+     "recording_id": "telugu_itw_012",
+     "type": "In the wild",
+     "seconds": 65.02,
+     "speakers": 3,
+     "audio_sha256": "ab69fcbeb983bf06d56d6fb23f7f639e3635fe086f5b38a23e604dc8a13aad87"
+    },
+    {
+     "sample_id": "telugu_051",
+     "recording_id": "telugu_ff_005",
+     "type": "Far field",
+     "seconds": 901.01,
+     "speakers": 2,
+     "audio_sha256": "63abefc7157061fbe7e40a9d8ea65e6f27524caf8b45ceeffab88696aadf32ae"
+    },
+    {
+     "sample_id": "telugu_053",
+     "recording_id": "telugu_ff_007",
+     "type": "Far field",
+     "seconds": 604.74,
+     "speakers": 3,
+     "audio_sha256": "6ca15c3ae1b94132b26e401e9fb78f8eb6afd55e5ab422276b81851fda6b57ef"
+    },
+    {
+     "sample_id": "telugu_057",
+     "recording_id": "telugu_ff_011",
+     "type": "Far field",
+     "seconds": 301.14,
+     "speakers": 2,
+     "audio_sha256": "901cdfb5225c416a8aec6ff423efa7fad11c70fd4ddbc15dfd4ebf6ada6d66d7"
+    },
+    {
+     "sample_id": "telugu_059",
+     "recording_id": "telugu_ff_013",
+     "type": "Far field",
+     "seconds": 60.84,
+     "speakers": 2,
+     "audio_sha256": "0c7f7300e9f399ae0a6f6d946ed91c74e2c60d7240b641bfaafaaf8b453f476a"
+    },
+    {
+     "sample_id": "telugu_060",
+     "recording_id": "telugu_ff_014",
+     "type": "Far field",
+     "seconds": 63.32,
+     "speakers": 2,
+     "audio_sha256": "318c7b080ba88868374c6a14125bec666d887edfa6c488e5903fdd3b175c65d8"
+    },
+    {
+     "sample_id": "telugu_064",
+     "recording_id": "telugu_ff_018",
+     "type": "Far field",
+     "seconds": 63.3,
+     "speakers": 2,
+     "audio_sha256": "d40c35ee9eaa07ca7cab0ba72ae470931e2d8f90483d8797cabf0b067daab831"
+    },
+    {
+     "sample_id": "telugu_068",
+     "recording_id": "telugu_ff_022",
+     "type": "Far field",
+     "seconds": 61.61,
+     "speakers": 2,
+     "audio_sha256": "8f9e1a4e4838be649d4032afad2ff71aedc0cb7a8cdaef667f76dbda968b845c"
+    },
+    {
+     "sample_id": "telugu_069",
+     "recording_id": "telugu_nf_003",
+     "type": "Near field",
+     "seconds": 1806.29,
+     "speakers": 4,
+     "audio_sha256": "439d8e48fff857efc8f2875686af7e2f81e51f218ec14ecc01b607cc9491f94f"
+    },
+    {
+     "sample_id": "telugu_070",
+     "recording_id": "telugu_nf_004",
+     "type": "Near field",
+     "seconds": 901.42,
+     "speakers": 4,
+     "audio_sha256": "9f14de9ffb8e1f29fc4d0216af53b4599a07ab7892d0de96ad2af4e6d1c90cb4"
+    },
+    {
+     "sample_id": "telugu_072",
+     "recording_id": "telugu_nf_006",
+     "type": "Near field",
+     "seconds": 913.17,
+     "speakers": 3,
+     "audio_sha256": "29f077d958b694290ca4ba777595fa3a7e617295549e60a3ad730d2f6ce9ae89"
+    },
+    {
+     "sample_id": "telugu_075",
+     "recording_id": "telugu_nf_009",
+     "type": "Near field",
+     "seconds": 604.42,
+     "speakers": 2,
+     "audio_sha256": "629d86d06a4048e1b5d6d62e3a8d95fdd674a5eafae1761e7dc34f660433343d"
+    },
+    {
+     "sample_id": "telugu_081",
+     "recording_id": "telugu_nf_015",
+     "type": "Near field",
+     "seconds": 63.7,
+     "speakers": 2,
+     "audio_sha256": "66b1eedc217d80a6010c869373713944af7fd25e5556256f23d82952c8305d0b"
+    },
+    {
+     "sample_id": "telugu_083",
+     "recording_id": "telugu_nf_017",
+     "type": "Near field",
+     "seconds": 67.41,
+     "speakers": 2,
+     "audio_sha256": "0251dbefc86e60853c1d481be9218f9f25fc14508738f6b90bcdc63e4c1be1a3"
+    },
+    {
+     "sample_id": "telugu_086",
+     "recording_id": "telugu_nf_020",
+     "type": "Near field",
+     "seconds": 63.79,
+     "speakers": 2,
+     "audio_sha256": "f953f4676f49702e224ccb4b4bb2c8aab505a5dd19b1df2146b23a32509c16d6"
+    }
+   ],
+   "heldout": [
+    {
+     "sample_id": "telugu_001",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 200.35,
+     "speakers": 8,
+     "audio_sha256": "de70f750b9b607ec0d6188f9640d71fb3c02c9c8d16759e45a3a9cb486da654b"
+    },
+    {
+     "sample_id": "telugu_002",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 203.39,
+     "speakers": 8,
+     "audio_sha256": "038cc0dc4aaea0b3b0386ba6aca86d4c61e1f14cd6369e8cb68d556f68ecd726"
+    },
+    {
+     "sample_id": "telugu_003",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 191.74,
+     "speakers": 7,
+     "audio_sha256": "b92eff85c8a8169625beb6ec9ea8288d3ca7c662e7793d0f217d5ede5ad251b4"
+    },
+    {
+     "sample_id": "telugu_004",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 204.1,
+     "speakers": 7,
+     "audio_sha256": "35cb0328d88c81db46038ba4065d4570a32391310ba4ef8acb47c7b20fdc2117"
+    },
+    {
+     "sample_id": "telugu_005",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 199.65,
+     "speakers": 7,
+     "audio_sha256": "6846702ea3988f5f4fb16a19f9b180b5420da1748f9cb8469868b701d6a020bd"
+    },
+    {
+     "sample_id": "telugu_006",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 200.0,
+     "speakers": 8,
+     "audio_sha256": "bd27fcec89bc09b1e2a9d449b0d43c186aea21d08add4e537466b325617c3f6b"
+    },
+    {
+     "sample_id": "telugu_007",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 215.65,
+     "speakers": 7,
+     "audio_sha256": "cbe5c00fe63355397e5b5fc6c92d66a293d4059e803ec4b1b03ab991505ab894"
+    },
+    {
+     "sample_id": "telugu_008",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 200.22,
+     "speakers": 6,
+     "audio_sha256": "ba194fc9a9ba0d3ec8d7b86a8db554ca48c5274d84f90e681a84f79b3452eece"
+    },
+    {
+     "sample_id": "telugu_009",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 207.71,
+     "speakers": 8,
+     "audio_sha256": "24bbe4ca8e9139aef67ae6921e1c49adb3b9cab776333804c16299e89495af2c"
+    },
+    {
+     "sample_id": "telugu_010",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 205.09,
+     "speakers": 7,
+     "audio_sha256": "4d8b1d4e9fba1f853daa24ca03d0b2ffc57a37cc25e3444b95004a7f63ade2b5"
+    },
+    {
+     "sample_id": "telugu_011",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 192.41,
+     "speakers": 8,
+     "audio_sha256": "110e5ffc28380253cc9cc09131499c30236d074c106a09834641c0e798c4d180"
+    },
+    {
+     "sample_id": "telugu_012",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 202.94,
+     "speakers": 8,
+     "audio_sha256": "48a470dba0a48f65ccace7273a2880edfb51e31029097196427abbce3a7d6f59"
+    },
+    {
+     "sample_id": "telugu_013",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 192.77,
+     "speakers": 7,
+     "audio_sha256": "4b53d522ed0de8cd82a70b0c077a5ab06d23d9f3c7b9aee4da471a8716f86afc"
+    },
+    {
+     "sample_id": "telugu_014",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 199.04,
+     "speakers": 7,
+     "audio_sha256": "5845c69f195d4e7670dc2e1d5c5e98d4b8044326ceb4736e9258b699184f4b6c"
+    },
+    {
+     "sample_id": "telugu_015",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 190.08,
+     "speakers": 7,
+     "audio_sha256": "ab0a9cdf1a115b2039637eef579a91dca2f22784b56515adeeecefcde37a3919"
+    },
+    {
+     "sample_id": "telugu_016",
+     "recording_id": "telugu_nf_002",
+     "type": "Near field",
+     "seconds": 229.53,
+     "speakers": 4,
+     "audio_sha256": "f924f8f6795a0c62536c98c0df10338b3815de5565e4a81735a3687b29520976"
+    },
+    {
+     "sample_id": "telugu_017",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 200.96,
+     "speakers": 7,
+     "audio_sha256": "a9329748e3a0c59e96b4bd24f9a88aaadd75c837866204d60eb0c0c22f015ac0"
+    },
+    {
+     "sample_id": "telugu_018",
+     "recording_id": "telugu_nf_001",
+     "type": "Near field",
+     "seconds": 38.08,
+     "speakers": 7,
+     "audio_sha256": "1ebf26623820dd12ed9010bb3334c916b2068a73a9293b5d8f14a503f1960780"
+    },
+    {
+     "sample_id": "telugu_019",
+     "recording_id": "telugu_nf_002",
+     "type": "Near field",
+     "seconds": 196.9,
+     "speakers": 4,
+     "audio_sha256": "615b2436d12de84bbeba8b71810b7d7a71cfc914925ef0fe50d02d3040b2db08"
+    },
+    {
+     "sample_id": "telugu_020",
+     "recording_id": "telugu_nf_002",
+     "type": "Near field",
+     "seconds": 200.03,
+     "speakers": 4,
+     "audio_sha256": "b694be7b0cd9349a70a4e64d3ccf64c676ec24db2c8e56d2e12007c9c2f634dc"
+    },
+    {
+     "sample_id": "telugu_021",
+     "recording_id": "telugu_nf_002",
+     "type": "Near field",
+     "seconds": 205.38,
+     "speakers": 4,
+     "audio_sha256": "a15998c7c7c32ad05dfde74f4df04af837b29bd62bfb81c115ad7967edb47896"
+    },
+    {
+     "sample_id": "telugu_022",
+     "recording_id": "telugu_nf_002",
+     "type": "Near field",
+     "seconds": 205.18,
+     "speakers": 4,
+     "audio_sha256": "3e9a633a535d265ecd7392b53fe947f1ead3c0f54c84809ec100a2e8aa9afef7"
+    },
+    {
+     "sample_id": "telugu_023",
+     "recording_id": "telugu_nf_002",
+     "type": "Near field",
+     "seconds": 209.54,
+     "speakers": 4,
+     "audio_sha256": "b4fba165549718038cad609d0c5e9333b6602b4d862b0c0fe7ab68c3b8955036"
+    },
+    {
+     "sample_id": "telugu_024",
+     "recording_id": "telugu_nf_002",
+     "type": "Near field",
+     "seconds": 201.6,
+     "speakers": 4,
+     "audio_sha256": "b5fd3a8eeabc413b3c3f32aebdb00567fc94fabcc2a7959a3937373a60b380e8"
+    },
+    {
+     "sample_id": "telugu_025",
+     "recording_id": "telugu_nf_002",
+     "type": "Near field",
+     "seconds": 197.73,
+     "speakers": 4,
+     "audio_sha256": "579f55c7ba644e7308b1276665d29b63cb56267c5eb6f9c0ad3a17af50b8e182"
+    },
+    {
+     "sample_id": "telugu_026",
+     "recording_id": "telugu_nf_002",
+     "type": "Near field",
+     "seconds": 154.05,
+     "speakers": 4,
+     "audio_sha256": "c23dc2400c4a2330c2c66b4ddbdf6374f0fa584268b928eecf9006ec9bae8035"
+    },
+    {
+     "sample_id": "telugu_027",
+     "recording_id": "telugu_itw_001",
+     "type": "In the wild",
+     "seconds": 901.47,
+     "speakers": 5,
+     "audio_sha256": "89fc43cc819c1c1f0bcb434b0677a222e056bcc98fbe5d6ec25e5072af3010df"
+    },
+    {
+     "sample_id": "telugu_028",
+     "recording_id": "telugu_itw_002",
+     "type": "In the wild",
+     "seconds": 322.94,
+     "speakers": 5,
+     "audio_sha256": "fafdd2302472ec1d5b343d9421acb069ce40f0d776aa1b53125f20533d3c4d43"
+    },
+    {
+     "sample_id": "telugu_030",
+     "recording_id": "telugu_itw_004",
+     "type": "In the wild",
+     "seconds": 600.07,
+     "speakers": 8,
+     "audio_sha256": "c3b1fd788a4ffce5c8797e4df18d821c9261934584fe991d48f9f70e20fad91d"
+    },
+    {
+     "sample_id": "telugu_031",
+     "recording_id": "telugu_itw_005",
+     "type": "In the wild",
+     "seconds": 58.05,
+     "speakers": 3,
+     "audio_sha256": "4fdf8c4c18a92afc39186fbb54087620083b1b29f4fc14b5b760a571eb8cbd1c"
+    },
+    {
+     "sample_id": "telugu_034",
+     "recording_id": "telugu_itw_008",
+     "type": "In the wild",
+     "seconds": 112.01,
+     "speakers": 3,
+     "audio_sha256": "fba82f9b5c64c9851a105e90a5fd2755543605d06fca2776a33d2dd2ad1e89ee"
+    },
+    {
+     "sample_id": "telugu_035",
+     "recording_id": "telugu_itw_009",
+     "type": "In the wild",
+     "seconds": 82.36,
+     "speakers": 4,
+     "audio_sha256": "bb4ef044105070edf6ed9ecaa14849e0b309b4096ee1283675564d690ea2abef"
+    },
+    {
+     "sample_id": "telugu_036",
+     "recording_id": "telugu_itw_010",
+     "type": "In the wild",
+     "seconds": 49.2,
+     "speakers": 3,
+     "audio_sha256": "5d59cdc11c58ed814a7a06d6279dfee91f27a1e372ef5dc22dde5bc3674b2f8a"
+    },
+    {
+     "sample_id": "telugu_039",
+     "recording_id": "telugu_itw_013",
+     "type": "In the wild",
+     "seconds": 485.92,
+     "speakers": 3,
+     "audio_sha256": "095dec5aee8fefee203cc4656378b420e209bb6ec84a9691ad8f424917dc5225"
+    },
+    {
+     "sample_id": "telugu_040",
+     "recording_id": "telugu_itw_014",
+     "type": "In the wild",
+     "seconds": 573.79,
+     "speakers": 4,
+     "audio_sha256": "dd5f078c3f7e6267703a0113e217f068f2ae030a42f9a789b6c0133f2a57a16e"
+    },
+    {
+     "sample_id": "telugu_042",
+     "recording_id": "telugu_itw_016",
+     "type": "In the wild",
+     "seconds": 73.86,
+     "speakers": 2,
+     "audio_sha256": "192246f88e27b1627054dec0ff9fd57a6c0d5361b35a17c17b10d247b1d55f6e"
+    },
+    {
+     "sample_id": "telugu_043",
+     "recording_id": "telugu_itw_017",
+     "type": "In the wild",
+     "seconds": 1678.32,
+     "speakers": 4,
+     "audio_sha256": "c004a5cb1c0de0cb1fb35ae7437066c9440523af50f80f01a9e6ee39fb0de406"
+    },
+    {
+     "sample_id": "telugu_044",
+     "recording_id": "telugu_itw_018",
+     "type": "In the wild",
+     "seconds": 1132.02,
+     "speakers": 4,
+     "audio_sha256": "ae5bba0b67770ffcba9815eb903677e1d0e3bdb8e48cef7991e7ba1e499a6b68"
+    },
+    {
+     "sample_id": "telugu_045",
+     "recording_id": "telugu_itw_009",
+     "type": "In the wild",
+     "seconds": 486.71,
+     "speakers": 4,
+     "audio_sha256": "a834fd6bc5214adde84f9d197d1c7b74126511fb41b6d5029e77b04f5c2088a8"
+    },
+    {
+     "sample_id": "telugu_047",
+     "recording_id": "telugu_ff_001",
+     "type": "Far field",
+     "seconds": 1803.18,
+     "speakers": 5,
+     "audio_sha256": "8ead305df12ddd56de0639153ae124a9188bf18c1293bdfde304d29abd539a38"
+    },
+    {
+     "sample_id": "telugu_048",
+     "recording_id": "telugu_ff_002",
+     "type": "Far field",
+     "seconds": 1804.78,
+     "speakers": 4,
+     "audio_sha256": "99a5f8b5ead016b0918c6cedf32887447c9b6e79595c1b2a40c355acaaefc046"
+    },
+    {
+     "sample_id": "telugu_049",
+     "recording_id": "telugu_ff_003",
+     "type": "Far field",
+     "seconds": 903.36,
+     "speakers": 3,
+     "audio_sha256": "3dcb7408a68eaa97da47842bfa7b5b750a2c1bc4395c3bc4b0e80d421dde41d2"
+    },
+    {
+     "sample_id": "telugu_050",
+     "recording_id": "telugu_ff_004",
+     "type": "Far field",
+     "seconds": 903.23,
+     "speakers": 3,
+     "audio_sha256": "c66d9ac28e236d1bc543f7250599b3a208500c47ac125e4fc3687e0ecda5c903"
+    },
+    {
+     "sample_id": "telugu_052",
+     "recording_id": "telugu_ff_006",
+     "type": "Far field",
+     "seconds": 901.57,
+     "speakers": 2,
+     "audio_sha256": "f313af346238a22b4efc7b212f81491e03c9e7ecf61268a6f99f183346d096ca"
+    },
+    {
+     "sample_id": "telugu_054",
+     "recording_id": "telugu_ff_008",
+     "type": "Far field",
+     "seconds": 605.89,
+     "speakers": 3,
+     "audio_sha256": "81f18783b0ee1c5b353aa6464802ce2b21ade5ce87c99d6565416c5bda95163a"
+    },
+    {
+     "sample_id": "telugu_055",
+     "recording_id": "telugu_ff_009",
+     "type": "Far field",
+     "seconds": 605.46,
+     "speakers": 2,
+     "audio_sha256": "c8112513c2ef111be0ff267e9764fa3efb689379285d76f50c61dfeec5efb95e"
+    },
+    {
+     "sample_id": "telugu_056",
+     "recording_id": "telugu_ff_010",
+     "type": "Far field",
+     "seconds": 606.29,
+     "speakers": 2,
+     "audio_sha256": "802e058b552307b1004471751f37e94ce8b57e1aa4e70ad7a493a6dadf555256"
+    },
+    {
+     "sample_id": "telugu_058",
+     "recording_id": "telugu_ff_012",
+     "type": "Far field",
+     "seconds": 302.25,
+     "speakers": 2,
+     "audio_sha256": "a661966c8ada3a52ad10ab894a0ff4808c8b54110f53a4e50e376ea0713f00c2"
+    },
+    {
+     "sample_id": "telugu_061",
+     "recording_id": "telugu_ff_015",
+     "type": "Far field",
+     "seconds": 60.52,
+     "speakers": 2,
+     "audio_sha256": "29f454c792c86320ad6b64e69d03aba9d7d8c3991d5680e0dbba6e717241a5d0"
+    },
+    {
+     "sample_id": "telugu_062",
+     "recording_id": "telugu_ff_016",
+     "type": "Far field",
+     "seconds": 60.25,
+     "speakers": 2,
+     "audio_sha256": "04ab5e0f0c91d5af14846fcf10a27d6b1ddd3289b07f473068973e54200b58b5"
+    },
+    {
+     "sample_id": "telugu_063",
+     "recording_id": "telugu_ff_017",
+     "type": "Far field",
+     "seconds": 62.68,
+     "speakers": 2,
+     "audio_sha256": "bcd29e0189009a2f614dff35238e19de7801bb00863a18c11f9c38b6ba7438b6"
+    },
+    {
+     "sample_id": "telugu_065",
+     "recording_id": "telugu_ff_019",
+     "type": "Far field",
+     "seconds": 66.45,
+     "speakers": 2,
+     "audio_sha256": "b9326d8b5c12504fa6d1ed0a4cbfd3fe068e145c6b6a96d6a70d3b47714d05f1"
+    },
+    {
+     "sample_id": "telugu_066",
+     "recording_id": "telugu_ff_020",
+     "type": "Far field",
+     "seconds": 68.22,
+     "speakers": 2,
+     "audio_sha256": "f4f79720b368d340c8978438277407ade6b3762c86ba65502a474e52648aa4f6"
+    },
+    {
+     "sample_id": "telugu_067",
+     "recording_id": "telugu_ff_021",
+     "type": "Far field",
+     "seconds": 69.95,
+     "speakers": 2,
+     "audio_sha256": "37adec5bfe243dc9b0286e7b79962082ed11103ba758d4e50cad5d98b460865e"
+    },
+    {
+     "sample_id": "telugu_071",
+     "recording_id": "telugu_nf_005",
+     "type": "Near field",
+     "seconds": 904.47,
+     "speakers": 3,
+     "audio_sha256": "14cb5507ba82c4cd9c4d98eb302ab3b7fff8bb3b99bd8ff511edf0868fbb83ee"
+    },
+    {
+     "sample_id": "telugu_073",
+     "recording_id": "telugu_nf_007",
+     "type": "Near field",
+     "seconds": 903.79,
+     "speakers": 2,
+     "audio_sha256": "d7e02e763810422582b1a0d39a08b233f18a18353aa4d617a3f81c237c32ab22"
+    },
+    {
+     "sample_id": "telugu_074",
+     "recording_id": "telugu_nf_008",
+     "type": "Near field",
+     "seconds": 604.76,
+     "speakers": 3,
+     "audio_sha256": "88166b25421e3dd99dac3495aeac7a2b3e58db645cbb3a54e0df4044f01d6382"
+    },
+    {
+     "sample_id": "telugu_076",
+     "recording_id": "telugu_nf_010",
+     "type": "Near field",
+     "seconds": 605.78,
+     "speakers": 2,
+     "audio_sha256": "70f4e186ae974dbcfda93a8cf0daa53605a36ebf68aea19e8d09f7b2e0fddaff"
+    },
+    {
+     "sample_id": "telugu_077",
+     "recording_id": "telugu_nf_011",
+     "type": "Near field",
+     "seconds": 304.32,
+     "speakers": 2,
+     "audio_sha256": "5dcbecd31a62460c77c0f3bfbb68caf37a31b62efe21ade8ad2246ca4991ab4f"
+    },
+    {
+     "sample_id": "telugu_078",
+     "recording_id": "telugu_nf_012",
+     "type": "Near field",
+     "seconds": 302.55,
+     "speakers": 2,
+     "audio_sha256": "43a0462bab9654cd1e47bf1ec856e0c4bff99224c49aba705e34dfd6ec65fc90"
+    },
+    {
+     "sample_id": "telugu_079",
+     "recording_id": "telugu_nf_013",
+     "type": "Near field",
+     "seconds": 62.78,
+     "speakers": 2,
+     "audio_sha256": "6763ff8b839c9b6f06190d16bcb96ca98a47571fe010a583d0b3df959c777492"
+    },
+    {
+     "sample_id": "telugu_080",
+     "recording_id": "telugu_nf_014",
+     "type": "Near field",
+     "seconds": 64.02,
+     "speakers": 3,
+     "audio_sha256": "ebb59a40a327d1bea22fb567bdcdaf2d59fd7b22775d70ffc4e4947682fbaf3f"
+    },
+    {
+     "sample_id": "telugu_082",
+     "recording_id": "telugu_nf_016",
+     "type": "Near field",
+     "seconds": 63.81,
+     "speakers": 2,
+     "audio_sha256": "c67019e7974204ce091ecef1ce87fb5beac3871595a7405b7929ca543c3696dd"
+    },
+    {
+     "sample_id": "telugu_084",
+     "recording_id": "telugu_nf_018",
+     "type": "Near field",
+     "seconds": 61.61,
+     "speakers": 2,
+     "audio_sha256": "c1ba46b2dbff91d016b10d72f8956a50f581fadcebc40eb24ea0591c3c50aa51"
+    },
+    {
+     "sample_id": "telugu_085",
+     "recording_id": "telugu_nf_019",
+     "type": "Near field",
+     "seconds": 64.23,
+     "speakers": 2,
+     "audio_sha256": "ff023c26bc4f0bd7ddf6a59f20811a1437a1a89cd34d9f8a8d1e60112f2205fb"
+    },
+    {
+     "sample_id": "telugu_087",
+     "recording_id": "telugu_nf_021",
+     "type": "Near field",
+     "seconds": 70.27,
+     "speakers": 2,
+     "audio_sha256": "7742fd9e43f4fdbe6094c3fef732c2a0414f26ba0405dbdab95ee4ecce01efa0"
+    },
+    {
+     "sample_id": "telugu_088",
+     "recording_id": "telugu_nf_022",
+     "type": "Near field",
+     "seconds": 61.61,
+     "speakers": 2,
+     "audio_sha256": "ea2e9dc216d18f991e6aabc500dc9a33069f548a7c3dd84a84acd0fdbd4fe228"
+    }
+   ]
+  },
+  "Hindi": {
+   "tune": [
+    {
+     "sample_id": "hindi_036",
+     "recording_id": "hindi_itw_004",
+     "type": "In the wild",
+     "seconds": 310.01,
+     "speakers": 5,
+     "audio_sha256": "97af79008f0026c2e493b595b7d3af6b4c6757c5c70a34072d6ab6de883668cc"
+    },
+    {
+     "sample_id": "hindi_037",
+     "recording_id": "hindi_itw_005",
+     "type": "In the wild",
+     "seconds": 600.0,
+     "speakers": 3,
+     "audio_sha256": "5cca884130946eda81c6b4db8919e124ac0e1406d644816572f68d2cf6719cca"
+    },
+    {
+     "sample_id": "hindi_041",
+     "recording_id": "hindi_itw_009",
+     "type": "In the wild",
+     "seconds": 392.86,
+     "speakers": 4,
+     "audio_sha256": "93c79d03f85f6cb041a160f04740cb9e1e33548765174ca32f9442ab6f3ebb53"
+    },
+    {
+     "sample_id": "hindi_042",
+     "recording_id": "hindi_itw_010",
+     "type": "In the wild",
+     "seconds": 72.61,
+     "speakers": 2,
+     "audio_sha256": "5a030fd8b25a078ae155c3ad3137fb8a70c6efb7a3b3119ee61be38b2cd8a84f"
+    },
+    {
+     "sample_id": "hindi_047",
+     "recording_id": "hindi_itw_015",
+     "type": "In the wild",
+     "seconds": 609.45,
+     "speakers": 4,
+     "audio_sha256": "40ade1de8ee592a4c97e44a06176f26a0bee04261400dd77541bdda2575459e9"
+    },
+    {
+     "sample_id": "hindi_048",
+     "recording_id": "hindi_itw_016",
+     "type": "In the wild",
+     "seconds": 53.71,
+     "speakers": 2,
+     "audio_sha256": "8c3391cf985dd3e2a939d0d1d4073a801a0938a98b4a6d5f2033ff13810840cb"
+    },
+    {
+     "sample_id": "hindi_053",
+     "recording_id": "hindi_ff_003",
+     "type": "Far field",
+     "seconds": 1800.42,
+     "speakers": 4,
+     "audio_sha256": "c428ef7f25d027bd2db0d559c4e92a169a93d9574188fa854d4ca7f592be01ca"
+    },
+    {
+     "sample_id": "hindi_054",
+     "recording_id": "hindi_ff_004",
+     "type": "Far field",
+     "seconds": 900.25,
+     "speakers": 3,
+     "audio_sha256": "13f2abd1f41271333cf50c1b42b4c5ce70663c13b5cbf4ab647dc06a404080b0"
+    },
+    {
+     "sample_id": "hindi_055",
+     "recording_id": "hindi_ff_005",
+     "type": "Far field",
+     "seconds": 900.21,
+     "speakers": 3,
+     "audio_sha256": "d9310b0926265037f82e47764ffbed3bda061fbd58a0051549506b4d18c9adf9"
+    },
+    {
+     "sample_id": "hindi_058",
+     "recording_id": "hindi_ff_008",
+     "type": "Far field",
+     "seconds": 599.72,
+     "speakers": 3,
+     "audio_sha256": "e3b251e47b4e46a8a1e9364752b3f2e1f3df72e9d20d0eae2370fb588d70fedf"
+    },
+    {
+     "sample_id": "hindi_059",
+     "recording_id": "hindi_ff_009",
+     "type": "Far field",
+     "seconds": 600.4,
+     "speakers": 3,
+     "audio_sha256": "19e1c67ae5e139546db6ee3c9a9acea2a694c72798414dbd23d5a2ebf855139e"
+    },
+    {
+     "sample_id": "hindi_060",
+     "recording_id": "hindi_ff_010",
+     "type": "Far field",
+     "seconds": 600.41,
+     "speakers": 2,
+     "audio_sha256": "cda22209a04114327e98ec95343057f17d8f5ed1d443df5ec660bf94dd60ef1b"
+    },
+    {
+     "sample_id": "hindi_062",
+     "recording_id": "hindi_ff_012",
+     "type": "Far field",
+     "seconds": 300.27,
+     "speakers": 2,
+     "audio_sha256": "1ca6c04e46dd224f500ea0550a5716bb122f2d22123a3b010490f14317d81aa9"
+    },
+    {
+     "sample_id": "hindi_069",
+     "recording_id": "hindi_ff_019",
+     "type": "Far field",
+     "seconds": 60.47,
+     "speakers": 2,
+     "audio_sha256": "1ee2d08b089802f1100e4f7159437811efa42d0de2dbdd20916f00f520dfa1d7"
+    },
+    {
+     "sample_id": "hindi_075",
+     "recording_id": "hindi_nf_004",
+     "type": "Near field",
+     "seconds": 900.11,
+     "speakers": 4,
+     "audio_sha256": "27cc12b8937aa16affaa871c4ef7ab4dda4ab02076e2be92f822db723f4aeca5"
+    },
+    {
+     "sample_id": "hindi_076",
+     "recording_id": "hindi_nf_005",
+     "type": "Near field",
+     "seconds": 900.36,
+     "speakers": 3,
+     "audio_sha256": "98dd557b9f63835940dfb3a48c79d4c6b28db7011b426a8cab65d18f95fab428"
+    },
+    {
+     "sample_id": "hindi_079",
+     "recording_id": "hindi_nf_008",
+     "type": "Near field",
+     "seconds": 600.44,
+     "speakers": 3,
+     "audio_sha256": "20cf212859d8d0b7285cce1c1ecbdd73b335ba605baf9e2eb89e8c0c2d65ddab"
+    },
+    {
+     "sample_id": "hindi_080",
+     "recording_id": "hindi_nf_009",
+     "type": "Near field",
+     "seconds": 600.22,
+     "speakers": 3,
+     "audio_sha256": "132d52f43ff6f8550d8ccfe6085ae5704f92dcd5f196687c843ee9ac29b78734"
+    },
+    {
+     "sample_id": "hindi_087",
+     "recording_id": "hindi_nf_016",
+     "type": "Near field",
+     "seconds": 60.23,
+     "speakers": 2,
+     "audio_sha256": "5d060e8109b509fd2e50732a861c9a3777adc3e8582edd2ef0f91899dfd5488c"
+    },
+    {
+     "sample_id": "hindi_088",
+     "recording_id": "hindi_nf_017",
+     "type": "Near field",
+     "seconds": 60.22,
+     "speakers": 2,
+     "audio_sha256": "742f6b41ab7a73556615eb0f2159c6b48b6692320cfd0d0b7bf164a1b14b3f71"
+    },
+    {
+     "sample_id": "hindi_089",
+     "recording_id": "hindi_nf_018",
+     "type": "Near field",
+     "seconds": 60.42,
+     "speakers": 2,
+     "audio_sha256": "4aeb73ec3a0b0636d57b28bf9d62ad387653bce460b3cf11cc4c6ab51e3b2907"
+    },
+    {
+     "sample_id": "hindi_094",
+     "recording_id": "hindi_nf_023",
+     "type": "Near field",
+     "seconds": 60.48,
+     "speakers": 2,
+     "audio_sha256": "cfad1410d5eae419a4cf085f9ea27ec0b034af706a1cb5518d830373aba33ac8"
+    }
+   ],
+   "heldout": [
+    {
+     "sample_id": "hindi_001",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 75.33,
+     "speakers": 3,
+     "audio_sha256": "bcd54958edc4e5e236bcbab8b91bade2c0db9b48ca9b165574ccbd87d87bd070"
+    },
+    {
+     "sample_id": "hindi_002",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 201.06,
+     "speakers": 3,
+     "audio_sha256": "cf431786e0146fbfb7c4d8519f4b7443c80b18cf03acb606c92d4ca718c55c59"
+    },
+    {
+     "sample_id": "hindi_003",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 201.06,
+     "speakers": 4,
+     "audio_sha256": "cb2850593b47ab68ff1d58498f32da315c92c036e5401efcc4d70ff0c6e2799b"
+    },
+    {
+     "sample_id": "hindi_004",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 187.33,
+     "speakers": 5,
+     "audio_sha256": "e2e1fd4c25c66ce5022b4121592c1463545aeb990e2f54dfcecb6d324fb83b33"
+    },
+    {
+     "sample_id": "hindi_005",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 197.66,
+     "speakers": 6,
+     "audio_sha256": "c2a657d30bcf9566b293c7317b1d5d9da657977a4270360a2733f59822d8c428"
+    },
+    {
+     "sample_id": "hindi_006",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 200.38,
+     "speakers": 6,
+     "audio_sha256": "18479069e368c820ac15e4b0edd51a5b69cc12cc58ab691f14f15d5aa9b52a71"
+    },
+    {
+     "sample_id": "hindi_007",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 196.54,
+     "speakers": 5,
+     "audio_sha256": "867f8a94a571cbf5b27675df66a5e385b5fa8eb4ca9fef87df309a2af356ed4e"
+    },
+    {
+     "sample_id": "hindi_008",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 190.94,
+     "speakers": 7,
+     "audio_sha256": "6a56cccbb45b891eefee5313fb4e6f564d81d2d8244539ef3d7c25183d1c7e3d"
+    },
+    {
+     "sample_id": "hindi_009",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 209.06,
+     "speakers": 7,
+     "audio_sha256": "bc7b2dfe05116170b49e19125a35f91b1f862327b4a53bca964a3bb0f2472fdf"
+    },
+    {
+     "sample_id": "hindi_010",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 198.62,
+     "speakers": 6,
+     "audio_sha256": "580e6f4c04fb77a618b5ccc555833240f446587627a57ac81f717bcf30d9944f"
+    },
+    {
+     "sample_id": "hindi_011",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 194.62,
+     "speakers": 6,
+     "audio_sha256": "4d874b237a19b193e36b89609e17f2531420fca77e1e24d8a91add148215f61b"
+    },
+    {
+     "sample_id": "hindi_012",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 194.11,
+     "speakers": 7,
+     "audio_sha256": "54e781dec95b0904c0d4736bccd6084c9a1e5532ae87f24b7390e679e2932af8"
+    },
+    {
+     "sample_id": "hindi_013",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 204.13,
+     "speakers": 9,
+     "audio_sha256": "6b0ae901de9f7350fdce6e05e3cd099dbfa98761bdc2069992cc9c3efbd94ba3"
+    },
+    {
+     "sample_id": "hindi_014",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 201.18,
+     "speakers": 8,
+     "audio_sha256": "e3b8c25dbc2d9ec016d40eea62fa4670b91ce4077e00cbb2067aec43092d8038"
+    },
+    {
+     "sample_id": "hindi_015",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 192.13,
+     "speakers": 8,
+     "audio_sha256": "49231e63d74a20d444fd32345f4edc1a8717fcc49c5dafc0e31da7346dbd62a9"
+    },
+    {
+     "sample_id": "hindi_016",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 212.51,
+     "speakers": 8,
+     "audio_sha256": "824d2172da752569c767910a548f9c02360c3782fe6f260af4b05603aad758cf"
+    },
+    {
+     "sample_id": "hindi_017",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 199.62,
+     "speakers": 8,
+     "audio_sha256": "71ffe52b9733d8c224a86442bb817c55f53879f5ba67dc0d2d62a46216efe488"
+    },
+    {
+     "sample_id": "hindi_018",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 196.61,
+     "speakers": 9,
+     "audio_sha256": "1825f6da63323dab2dd455c2abfa4f97003c59674817cd7fb1701a305e0ed567"
+    },
+    {
+     "sample_id": "hindi_019",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 190.94,
+     "speakers": 7,
+     "audio_sha256": "8681441047c983d5e5928744a4d3b6ff27e8c482b282f09364088c2d710d2253"
+    },
+    {
+     "sample_id": "hindi_020",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 201.54,
+     "speakers": 8,
+     "audio_sha256": "cb217a51471ce6581a347caa52e744aa2501f418b9c7a0fae81928d5d245c40e"
+    },
+    {
+     "sample_id": "hindi_021",
+     "recording_id": "hindi_nf_001",
+     "type": "Near field",
+     "seconds": 183.68,
+     "speakers": 6,
+     "audio_sha256": "95ccd5ece18500e7f968f9b1c6bad67e93025721734154f0a09d8bc3223fa822"
+    },
+    {
+     "sample_id": "hindi_022",
+     "recording_id": "hindi_nf_002",
+     "type": "Near field",
+     "seconds": 192.83,
+     "speakers": 2,
+     "audio_sha256": "36127bac2f9b68a8a57263faff4777d3a1a20603cc17892602887fe81c46df15"
+    },
+    {
+     "sample_id": "hindi_023",
+     "recording_id": "hindi_nf_002",
+     "type": "Near field",
+     "seconds": 188.93,
+     "speakers": 3,
+     "audio_sha256": "c606324bcde2e0ac5950218d4b265c8199286cc9df13e9f9f901514b3b9bfbb3"
+    },
+    {
+     "sample_id": "hindi_024",
+     "recording_id": "hindi_nf_002",
+     "type": "Near field",
+     "seconds": 198.91,
+     "speakers": 3,
+     "audio_sha256": "aa3248f0df03c472104e368de66de0257ce5f349b19e8b3eaf67fe70580c3020"
+    },
+    {
+     "sample_id": "hindi_025",
+     "recording_id": "hindi_nf_002",
+     "type": "Near field",
+     "seconds": 204.1,
+     "speakers": 3,
+     "audio_sha256": "66e5f0cef106b2fe542ed230f41150691bbf44621ed8b88f4f148c7bb3a31dcf"
+    },
+    {
+     "sample_id": "hindi_026",
+     "recording_id": "hindi_nf_002",
+     "type": "Near field",
+     "seconds": 207.14,
+     "speakers": 3,
+     "audio_sha256": "0e4c139c5920ffeab2b79d5f84ac1a14d0aa7eacdd9d0a4abc06d58364f61d56"
+    },
+    {
+     "sample_id": "hindi_027",
+     "recording_id": "hindi_nf_002",
+     "type": "Near field",
+     "seconds": 200.77,
+     "speakers": 3,
+     "audio_sha256": "2b160231607169bdd10a6523323c8fc10bb756a84fc76dae1b35397e751bd9d7"
+    },
+    {
+     "sample_id": "hindi_028",
+     "recording_id": "hindi_nf_002",
+     "type": "Near field",
+     "seconds": 201.22,
+     "speakers": 3,
+     "audio_sha256": "d5cf91989c7ae248a3786f08a8349dfb8c1348e6473c255f8d023e0f111d28a4"
+    },
+    {
+     "sample_id": "hindi_029",
+     "recording_id": "hindi_nf_002",
+     "type": "Near field",
+     "seconds": 73.6,
+     "speakers": 2,
+     "audio_sha256": "f81f96090bcca1ee8f8d1d4ef4958910fccece950097f22506d0c591321c671f"
+    },
+    {
+     "sample_id": "hindi_030",
+     "recording_id": "hindi_nf_002",
+     "type": "Near field",
+     "seconds": 193.15,
+     "speakers": 3,
+     "audio_sha256": "4c07a1f25857a4dda40555204d81e256821be124ef8dccbef7c5cb025e61e5c8"
+    },
+    {
+     "sample_id": "hindi_031",
+     "recording_id": "hindi_nf_002",
+     "type": "Near field",
+     "seconds": 200.35,
+     "speakers": 3,
+     "audio_sha256": "d439026647cc482bae667d982293fcb9a1803ab81133de51f832030276c8b1ff"
+    },
+    {
+     "sample_id": "hindi_032",
+     "recording_id": "hindi_nf_002",
+     "type": "Near field",
+     "seconds": 199.93,
+     "speakers": 3,
+     "audio_sha256": "f41fb73c96a41440fc4d44820c9e82c2543b5fac9d202f1fb5007a37799b3f6f"
+    },
+    {
+     "sample_id": "hindi_033",
+     "recording_id": "hindi_itw_001",
+     "type": "In the wild",
+     "seconds": 317.14,
+     "speakers": 4,
+     "audio_sha256": "3246db47602a7a6c46ce7ccb729064e234c362fcfd69f86f0c2d366fcb46affb"
+    },
+    {
+     "sample_id": "hindi_034",
+     "recording_id": "hindi_itw_002",
+     "type": "In the wild",
+     "seconds": 907.02,
+     "speakers": 4,
+     "audio_sha256": "c4af224ebe47cd15b2654589bc26b911593d0fb3e979dffb849f0578c39ca8cc"
+    },
+    {
+     "sample_id": "hindi_035",
+     "recording_id": "hindi_itw_003",
+     "type": "In the wild",
+     "seconds": 333.02,
+     "speakers": 4,
+     "audio_sha256": "3143624a195092095e53235acfea0f2e4cffbdaeb4bbc69e807a6d698ae783c3"
+    },
+    {
+     "sample_id": "hindi_038",
+     "recording_id": "hindi_itw_006",
+     "type": "In the wild",
+     "seconds": 1803.89,
+     "speakers": 4,
+     "audio_sha256": "67300d5520143828b469866d87908f51bf0fe4af73048da47e125944157e749c"
+    },
+    {
+     "sample_id": "hindi_039",
+     "recording_id": "hindi_itw_007",
+     "type": "In the wild",
+     "seconds": 610.82,
+     "speakers": 4,
+     "audio_sha256": "08ddd688b39ed85ba0b8a5634ee0315b7153e445140e75d940a57d1d33cfef91"
+    },
+    {
+     "sample_id": "hindi_040",
+     "recording_id": "hindi_itw_008",
+     "type": "In the wild",
+     "seconds": 1902.02,
+     "speakers": 5,
+     "audio_sha256": "97dd7bcedaa806ae51e5e62f25db0a2223088f7734bafeb28c15d121f53f2e5a"
+    },
+    {
+     "sample_id": "hindi_043",
+     "recording_id": "hindi_itw_011",
+     "type": "In the wild",
+     "seconds": 74.0,
+     "speakers": 2,
+     "audio_sha256": "5e2748b7dc510c0dc981ba562ab9baa7cefcd3ecad3ebf41066908c3ab83abfc"
+    },
+    {
+     "sample_id": "hindi_044",
+     "recording_id": "hindi_itw_012",
+     "type": "In the wild",
+     "seconds": 54.54,
+     "speakers": 3,
+     "audio_sha256": "299c066742f7ddcaa27878b94ddffb7bdae3dbd8d5fbaf15e95e4906719a5bbc"
+    },
+    {
+     "sample_id": "hindi_045",
+     "recording_id": "hindi_itw_013",
+     "type": "In the wild",
+     "seconds": 60.0,
+     "speakers": 3,
+     "audio_sha256": "fdb8fe322dea2d5d694dbb9799782be209ac85d7fde769df582aaa68efc62190"
+    },
+    {
+     "sample_id": "hindi_046",
+     "recording_id": "hindi_itw_014",
+     "type": "In the wild",
+     "seconds": 68.06,
+     "speakers": 3,
+     "audio_sha256": "d63d676792ba57b2469ce4795b9e9a22bf2e74695c8cb43f361c0f426068adc1"
+    },
+    {
+     "sample_id": "hindi_049",
+     "recording_id": "hindi_itw_017",
+     "type": "In the wild",
+     "seconds": 62.02,
+     "speakers": 2,
+     "audio_sha256": "a82d822c439febda9a5ddcd43bdc119c2136c27c42bbf7b98f841692a41a1462"
+    },
+    {
+     "sample_id": "hindi_050",
+     "recording_id": "hindi_itw_018",
+     "type": "In the wild",
+     "seconds": 896.5,
+     "speakers": 4,
+     "audio_sha256": "c6bb8d141b567cfed5aaf35bf4e812556b5f31fc2691759400c22beff062250d"
+    },
+    {
+     "sample_id": "hindi_051",
+     "recording_id": "hindi_ff_001",
+     "type": "Far field",
+     "seconds": 3599.91,
+     "speakers": 9,
+     "audio_sha256": "93c25430031d486c53d7831a288d51fc256f2b488402ac76c502ac53504aacc1"
+    },
+    {
+     "sample_id": "hindi_052",
+     "recording_id": "hindi_ff_002",
+     "type": "Far field",
+     "seconds": 1800.28,
+     "speakers": 4,
+     "audio_sha256": "f422d2271d9fbbcbc4ed2b2bf5fa259e3aecf6818ee908c6381a098d7cd14bcd"
+    },
+    {
+     "sample_id": "hindi_056",
+     "recording_id": "hindi_ff_006",
+     "type": "Far field",
+     "seconds": 900.37,
+     "speakers": 2,
+     "audio_sha256": "cc567509a5b839c4de285f3fad36006f08943c2d1b16a23f7694e82320b3adcb"
+    },
+    {
+     "sample_id": "hindi_057",
+     "recording_id": "hindi_ff_007",
+     "type": "Far field",
+     "seconds": 899.9,
+     "speakers": 2,
+     "audio_sha256": "da5a0a7e36f200844e1d53ad332dac57edd5867eb59da307306fe54e3b8bcb5c"
+    },
+    {
+     "sample_id": "hindi_061",
+     "recording_id": "hindi_ff_011",
+     "type": "Far field",
+     "seconds": 626.87,
+     "speakers": 2,
+     "audio_sha256": "ae9c2f782bcab6325ed739f8f5ffe0395af87dde9b3738b2a219c9cbe01a5097"
+    },
+    {
+     "sample_id": "hindi_063",
+     "recording_id": "hindi_ff_013",
+     "type": "Far field",
+     "seconds": 300.51,
+     "speakers": 2,
+     "audio_sha256": "e4b1e1b9893f1af7320146ee876b942ac199a28dd51b72b9cc411c1b8afc8b50"
+    },
+    {
+     "sample_id": "hindi_064",
+     "recording_id": "hindi_ff_014",
+     "type": "Far field",
+     "seconds": 60.2,
+     "speakers": 2,
+     "audio_sha256": "091f00f5c7f40d44a31e6d589b76374617514bddc813f356f0efa44e19f27d5d"
+    },
+    {
+     "sample_id": "hindi_065",
+     "recording_id": "hindi_ff_015",
+     "type": "Far field",
+     "seconds": 60.1,
+     "speakers": 2,
+     "audio_sha256": "5cd14d9e9a0e58c0c5f8be52cf15b6f5ef0317746fb0106ec2798cd1f0476f3a"
+    },
+    {
+     "sample_id": "hindi_066",
+     "recording_id": "hindi_ff_016",
+     "type": "Far field",
+     "seconds": 60.47,
+     "speakers": 2,
+     "audio_sha256": "23d62b673866eda6025f95bbccd1a5a08d14928639e576a87c4eb7ff251346a0"
+    },
+    {
+     "sample_id": "hindi_067",
+     "recording_id": "hindi_ff_017",
+     "type": "Far field",
+     "seconds": 60.39,
+     "speakers": 2,
+     "audio_sha256": "3b7dc19b56e17ef32df20bf3e24b2bcd154da78fa8cc25171a450f2c34367d3d"
+    },
+    {
+     "sample_id": "hindi_068",
+     "recording_id": "hindi_ff_018",
+     "type": "Far field",
+     "seconds": 60.23,
+     "speakers": 2,
+     "audio_sha256": "208829e19e1123ceebd8617f9ff09b606dfeee1aeacd57ebe6e392a428fd2eb2"
+    },
+    {
+     "sample_id": "hindi_070",
+     "recording_id": "hindi_ff_020",
+     "type": "Far field",
+     "seconds": 60.55,
+     "speakers": 2,
+     "audio_sha256": "75e63c46de0ed14ab909e0c3c1eac7d10a71343579ed3b65352c218c2adb9982"
+    },
+    {
+     "sample_id": "hindi_071",
+     "recording_id": "hindi_ff_021",
+     "type": "Far field",
+     "seconds": 60.49,
+     "speakers": 2,
+     "audio_sha256": "1e128724ee36492c09b4374dd42764f63b5f486f27c1e52c02228bd3f1080ad4"
+    },
+    {
+     "sample_id": "hindi_072",
+     "recording_id": "hindi_ff_022",
+     "type": "Far field",
+     "seconds": 60.43,
+     "speakers": 2,
+     "audio_sha256": "9b3c4ba176ca69a2d8a0862912381b50ba1e35f90605baf1ff337acd27a9159d"
+    },
+    {
+     "sample_id": "hindi_073",
+     "recording_id": "hindi_ff_023",
+     "type": "Far field",
+     "seconds": 60.36,
+     "speakers": 2,
+     "audio_sha256": "ef994ba2b1da0c5a8e1885eb66383bbde57aa1cf64cf526005676a0cb271b960"
+    },
+    {
+     "sample_id": "hindi_074",
+     "recording_id": "hindi_nf_003",
+     "type": "Near field",
+     "seconds": 1800.17,
+     "speakers": 4,
+     "audio_sha256": "9ad66082c45e14ec6491d127eccba3a9d93544606660b6ac13438d59e936e52d"
+    },
+    {
+     "sample_id": "hindi_077",
+     "recording_id": "hindi_nf_006",
+     "type": "Near field",
+     "seconds": 900.06,
+     "speakers": 3,
+     "audio_sha256": "b85c9abfb484809ce9d8200a9a3c597353d53085f3942c9976bc70e3f76f6ced"
+    },
+    {
+     "sample_id": "hindi_078",
+     "recording_id": "hindi_nf_007",
+     "type": "Near field",
+     "seconds": 900.24,
+     "speakers": 2,
+     "audio_sha256": "9939e911c9fedddcb707c00a5fcbae2f1b187c6972af677ab18b315e156148d1"
+    },
+    {
+     "sample_id": "hindi_081",
+     "recording_id": "hindi_nf_010",
+     "type": "Near field",
+     "seconds": 600.42,
+     "speakers": 2,
+     "audio_sha256": "6b8098469bdcb526a056bcf8fc705ecd6190f0c101e277902c1d74bcc4857fed"
+    },
+    {
+     "sample_id": "hindi_082",
+     "recording_id": "hindi_nf_011",
+     "type": "Near field",
+     "seconds": 600.35,
+     "speakers": 2,
+     "audio_sha256": "cb1f084f03cef6940d50659c1821dfa6fdb8be3c5ecbeefbea4c5c1d3f489d9b"
+    },
+    {
+     "sample_id": "hindi_083",
+     "recording_id": "hindi_nf_012",
+     "type": "Near field",
+     "seconds": 300.2,
+     "speakers": 2,
+     "audio_sha256": "dad91212fc8be9495e0e3250bd35e0c6538ed1929674f2a2da0d83e7666fd996"
+    },
+    {
+     "sample_id": "hindi_084",
+     "recording_id": "hindi_nf_013",
+     "type": "Near field",
+     "seconds": 300.06,
+     "speakers": 2,
+     "audio_sha256": "ebbd89f351ae130506b65cc872514159cbf38e241e7d3abcbb6b006f40c609a4"
+    },
+    {
+     "sample_id": "hindi_085",
+     "recording_id": "hindi_nf_014",
+     "type": "Near field",
+     "seconds": 60.13,
+     "speakers": 2,
+     "audio_sha256": "d5c3fa1a48bbd1ec5dff7a912bf3d0ae65259f065ce0567379843a9fb710e30b"
+    },
+    {
+     "sample_id": "hindi_086",
+     "recording_id": "hindi_nf_015",
+     "type": "Near field",
+     "seconds": 60.17,
+     "speakers": 2,
+     "audio_sha256": "849a2e6adb28b2a7c2c2185eb72cc4247d6cdfd77fd79e69b5bd6ecdb10edbb4"
+    },
+    {
+     "sample_id": "hindi_090",
+     "recording_id": "hindi_nf_019",
+     "type": "Near field",
+     "seconds": 60.31,
+     "speakers": 2,
+     "audio_sha256": "00771902af4d7310e1cf61b740e7fea7ef68ee115701caf1b4b27dd2467705a1"
+    },
+    {
+     "sample_id": "hindi_091",
+     "recording_id": "hindi_nf_020",
+     "type": "Near field",
+     "seconds": 60.22,
+     "speakers": 2,
+     "audio_sha256": "37453bfe632ba0f33a3518acb92c7cf886ffe479d4aa1f27a3c6b0fefb6f6427"
+    },
+    {
+     "sample_id": "hindi_092",
+     "recording_id": "hindi_nf_021",
+     "type": "Near field",
+     "seconds": 60.33,
+     "speakers": 2,
+     "audio_sha256": "54ecf8c598a73da58203b6e3eddb767bae165c32ca51c6e9907259b552897d9b"
+    },
+    {
+     "sample_id": "hindi_093",
+     "recording_id": "hindi_nf_022",
+     "type": "Near field",
+     "seconds": 60.38,
+     "speakers": 2,
+     "audio_sha256": "9ab6dfaf6782dfd14d610b2926cc0fda4a4347d61c88ca5d4e85ff34bc6d007c"
+    }
+   ]
+  }
+ }
+}

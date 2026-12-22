@@ -1,0 +1,17 @@
+.venv/
+*.egg-info/
+__pycache__/
+*.pyc
+.DS_Store
+# audio stays out of git (public CS-FLEURS clips and joined test files; private recordings never live here)
+*.wav
+*.m4a
+*.mp3
+*.flac
+work/
+out/
+*.parquet
+eval-data/diarbench/runs/
+eval-data/long/runs/
+eval-data/heldout-csfleurs/long/runs/
+eval-data/heldout2-csfleurs/long/runs/

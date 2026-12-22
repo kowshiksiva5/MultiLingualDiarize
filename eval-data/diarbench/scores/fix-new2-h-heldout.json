@@ -1,0 +1,1210 @@
+{
+ "name": "fix-new2-h",
+ "set": "heldout",
+ "languages": {
+  "Telugu": {
+   "recordings": 42,
+   "missing": [],
+   "strict": {
+    "wer": 54.7,
+    "cer": 40.13
+   },
+   "roman": {
+    "wer": 53.43,
+    "cer": 33.08
+   },
+   "units": {
+    "telugu_nf_001": {
+     "strict": {
+      "word_edits": 5456,
+      "words": 8466,
+      "letter_edits": 28977,
+      "letters": 54317
+     },
+     "roman": {
+      "word_edits": 5362,
+      "words": 8466,
+      "letter_edits": 27515,
+      "letters": 58886
+     }
+    },
+    "telugu_nf_002": {
+     "strict": {
+      "word_edits": 2741,
+      "words": 5111,
+      "letter_edits": 13486,
+      "letters": 32457
+     },
+     "roman": {
+      "word_edits": 2677,
+      "words": 5111,
+      "letter_edits": 12023,
+      "letters": 34902
+     }
+    },
+    "telugu_itw_001": {
+     "strict": {
+      "word_edits": 1188,
+      "words": 2493,
+      "letter_edits": 5065,
+      "letters": 15427
+     },
+     "roman": {
+      "word_edits": 1174,
+      "words": 2493,
+      "letter_edits": 4712,
+      "letters": 16793
+     }
+    },
+    "telugu_itw_002": {
+     "strict": {
+      "word_edits": 319,
+      "words": 809,
+      "letter_edits": 1347,
+      "letters": 5004
+     },
+     "roman": {
+      "word_edits": 314,
+      "words": 809,
+      "letter_edits": 1151,
+      "letters": 5479
+     }
+    },
+    "telugu_itw_004": {
+     "strict": {
+      "word_edits": 961,
+      "words": 1575,
+      "letter_edits": 4400,
+      "letters": 9865
+     },
+     "roman": {
+      "word_edits": 946,
+      "words": 1575,
+      "letter_edits": 3994,
+      "letters": 10566
+     }
+    },
+    "telugu_itw_005": {
+     "strict": {
+      "word_edits": 50,
+      "words": 154,
+      "letter_edits": 198,
+      "letters": 1026
+     },
+     "roman": {
+      "word_edits": 50,
+      "words": 154,
+      "letter_edits": 168,
+      "letters": 1147
+     }
+    },
+    "telugu_itw_008": {
+     "strict": {
+      "word_edits": 102,
+      "words": 264,
+      "letter_edits": 343,
+      "letters": 1602
+     },
+     "roman": {
+      "word_edits": 98,
+      "words": 264,
+      "letter_edits": 302,
+      "letters": 1787
+     }
+    },
+    "telugu_itw_009": {
+     "strict": {
+      "word_edits": 705,
+      "words": 1561,
+      "letter_edits": 2834,
+      "letters": 9963
+     },
+     "roman": {
+      "word_edits": 688,
+      "words": 1561,
+      "letter_edits": 2418,
+      "letters": 10994
+     }
+    },
+    "telugu_itw_010": {
+     "strict": {
+      "word_edits": 88,
+      "words": 166,
+      "letter_edits": 388,
+      "letters": 878
+     },
+     "roman": {
+      "word_edits": 88,
+      "words": 166,
+      "letter_edits": 348,
+      "letters": 919
+     }
+    },
+    "telugu_itw_013": {
+     "strict": {
+      "word_edits": 575,
+      "words": 1372,
+      "letter_edits": 2429,
+      "letters": 8820
+     },
+     "roman": {
+      "word_edits": 574,
+      "words": 1372,
+      "letter_edits": 2206,
+      "letters": 9598
+     }
+    },
+    "telugu_itw_014": {
+     "strict": {
+      "word_edits": 636,
+      "words": 1556,
+      "letter_edits": 2401,
+      "letters": 10518
+     },
+     "roman": {
+      "word_edits": 600,
+      "words": 1556,
+      "letter_edits": 1910,
+      "letters": 11837
+     }
+    },
+    "telugu_itw_016": {
+     "strict": {
+      "word_edits": 110,
+      "words": 215,
+      "letter_edits": 574,
+      "letters": 1366
+     },
+     "roman": {
+      "word_edits": 110,
+      "words": 215,
+      "letter_edits": 551,
+      "letters": 1500
+     }
+    },
+    "telugu_itw_017": {
+     "strict": {
+      "word_edits": 941,
+      "words": 3754,
+      "letter_edits": 3149,
+      "letters": 23767
+     },
+     "roman": {
+      "word_edits": 918,
+      "words": 3754,
+      "letter_edits": 2533,
+      "letters": 26082
+     }
+    },
+    "telugu_itw_018": {
+     "strict": {
+      "word_edits": 2152,
+      "words": 3033,
+      "letter_edits": 9403,
+      "letters": 16640
+     },
+     "roman": {
+      "word_edits": 1984,
+      "words": 3033,
+      "letter_edits": 6010,
+      "letters": 17442
+     }
+    },
+    "telugu_ff_001": {
+     "strict": {
+      "word_edits": 3059,
+      "words": 4967,
+      "letter_edits": 13969,
+      "letters": 31709
+     },
+     "roman": {
+      "word_edits": 3032,
+      "words": 4967,
+      "letter_edits": 13237,
+      "letters": 34056
+     }
+    },
+    "telugu_ff_002": {
+     "strict": {
+      "word_edits": 3271,
+      "words": 5207,
+      "letter_edits": 16139,
+      "letters": 33158
+     },
+     "roman": {
+      "word_edits": 3228,
+      "words": 5207,
+      "letter_edits": 15051,
+      "letters": 35946
+     }
+    },
+    "telugu_ff_003": {
+     "strict": {
+      "word_edits": 1749,
+      "words": 2920,
+      "letter_edits": 8091,
+      "letters": 18660
+     },
+     "roman": {
+      "word_edits": 1706,
+      "words": 2920,
+      "letter_edits": 7497,
+      "letters": 20140
+     }
+    },
+    "telugu_ff_004": {
+     "strict": {
+      "word_edits": 1346,
+      "words": 2411,
+      "letter_edits": 6245,
+      "letters": 15679
+     },
+     "roman": {
+      "word_edits": 1315,
+      "words": 2411,
+      "letter_edits": 5551,
+      "letters": 17081
+     }
+    },
+    "telugu_ff_006": {
+     "strict": {
+      "word_edits": 1280,
+      "words": 2385,
+      "letter_edits": 5510,
+      "letters": 15144
+     },
+     "roman": {
+      "word_edits": 1252,
+      "words": 2385,
+      "letter_edits": 5097,
+      "letters": 16321
+     }
+    },
+    "telugu_ff_008": {
+     "strict": {
+      "word_edits": 1326,
+      "words": 1996,
+      "letter_edits": 6298,
+      "letters": 12604
+     },
+     "roman": {
+      "word_edits": 1316,
+      "words": 1996,
+      "letter_edits": 6010,
+      "letters": 13509
+     }
+    },
+    "telugu_ff_009": {
+     "strict": {
+      "word_edits": 897,
+      "words": 1789,
+      "letter_edits": 4069,
+      "letters": 11521
+     },
+     "roman": {
+      "word_edits": 880,
+      "words": 1789,
+      "letter_edits": 3227,
+      "letters": 12262
+     }
+    },
+    "telugu_ff_010": {
+     "strict": {
+      "word_edits": 866,
+      "words": 1655,
+      "letter_edits": 4003,
+      "letters": 10651
+     },
+     "roman": {
+      "word_edits": 847,
+      "words": 1655,
+      "letter_edits": 3490,
+      "letters": 11576
+     }
+    },
+    "telugu_ff_012": {
+     "strict": {
+      "word_edits": 608,
+      "words": 928,
+      "letter_edits": 2715,
+      "letters": 5866
+     },
+     "roman": {
+      "word_edits": 602,
+      "words": 928,
+      "letter_edits": 2478,
+      "letters": 6350
+     }
+    },
+    "telugu_ff_015": {
+     "strict": {
+      "word_edits": 95,
+      "words": 178,
+      "letter_edits": 344,
+      "letters": 1077
+     },
+     "roman": {
+      "word_edits": 94,
+      "words": 178,
+      "letter_edits": 302,
+      "letters": 1164
+     }
+    },
+    "telugu_ff_016": {
+     "strict": {
+      "word_edits": 153,
+      "words": 219,
+      "letter_edits": 619,
+      "letters": 1302
+     },
+     "roman": {
+      "word_edits": 150,
+      "words": 219,
+      "letter_edits": 519,
+      "letters": 1404
+     }
+    },
+    "telugu_ff_017": {
+     "strict": {
+      "word_edits": 124,
+      "words": 193,
+      "letter_edits": 511,
+      "letters": 1168
+     },
+     "roman": {
+      "word_edits": 124,
+      "words": 193,
+      "letter_edits": 456,
+      "letters": 1252
+     }
+    },
+    "telugu_ff_019": {
+     "strict": {
+      "word_edits": 82,
+      "words": 187,
+      "letter_edits": 329,
+      "letters": 1193
+     },
+     "roman": {
+      "word_edits": 78,
+      "words": 187,
+      "letter_edits": 248,
+      "letters": 1282
+     }
+    },
+    "telugu_ff_020": {
+     "strict": {
+      "word_edits": 87,
+      "words": 212,
+      "letter_edits": 405,
+      "letters": 1332
+     },
+     "roman": {
+      "word_edits": 87,
+      "words": 212,
+      "letter_edits": 367,
+      "letters": 1473
+     }
+    },
+    "telugu_ff_021": {
+     "strict": {
+      "word_edits": 106,
+      "words": 217,
+      "letter_edits": 499,
+      "letters": 1314
+     },
+     "roman": {
+      "word_edits": 106,
+      "words": 217,
+      "letter_edits": 461,
+      "letters": 1421
+     }
+    },
+    "telugu_nf_005": {
+     "strict": {
+      "word_edits": 988,
+      "words": 2069,
+      "letter_edits": 4624,
+      "letters": 13587
+     },
+     "roman": {
+      "word_edits": 957,
+      "words": 2069,
+      "letter_edits": 4323,
+      "letters": 14879
+     }
+    },
+    "telugu_nf_007": {
+     "strict": {
+      "word_edits": 862,
+      "words": 2076,
+      "letter_edits": 3721,
+      "letters": 13494
+     },
+     "roman": {
+      "word_edits": 833,
+      "words": 2076,
+      "letter_edits": 3058,
+      "letters": 14644
+     }
+    },
+    "telugu_nf_008": {
+     "strict": {
+      "word_edits": 686,
+      "words": 1243,
+      "letter_edits": 3223,
+      "letters": 7732
+     },
+     "roman": {
+      "word_edits": 652,
+      "words": 1243,
+      "letter_edits": 2631,
+      "letters": 8180
+     }
+    },
+    "telugu_nf_010": {
+     "strict": {
+      "word_edits": 589,
+      "words": 1229,
+      "letter_edits": 2895,
+      "letters": 7963
+     },
+     "roman": {
+      "word_edits": 577,
+      "words": 1229,
+      "letter_edits": 2324,
+      "letters": 8383
+     }
+    },
+    "telugu_nf_011": {
+     "strict": {
+      "word_edits": 403,
+      "words": 738,
+      "letter_edits": 1828,
+      "letters": 4671
+     },
+     "roman": {
+      "word_edits": 384,
+      "words": 738,
+      "letter_edits": 1541,
+      "letters": 4999
+     }
+    },
+    "telugu_nf_012": {
+     "strict": {
+      "word_edits": 429,
+      "words": 737,
+      "letter_edits": 1950,
+      "letters": 4715
+     },
+     "roman": {
+      "word_edits": 416,
+      "words": 737,
+      "letter_edits": 1700,
+      "letters": 5021
+     }
+    },
+    "telugu_nf_013": {
+     "strict": {
+      "word_edits": 54,
+      "words": 118,
+      "letter_edits": 224,
+      "letters": 761
+     },
+     "roman": {
+      "word_edits": 52,
+      "words": 118,
+      "letter_edits": 186,
+      "letters": 829
+     }
+    },
+    "telugu_nf_014": {
+     "strict": {
+      "word_edits": 110,
+      "words": 149,
+      "letter_edits": 532,
+      "letters": 932
+     },
+     "roman": {
+      "word_edits": 106,
+      "words": 149,
+      "letter_edits": 496,
+      "letters": 979
+     }
+    },
+    "telugu_nf_016": {
+     "strict": {
+      "word_edits": 79,
+      "words": 116,
+      "letter_edits": 390,
+      "letters": 738
+     },
+     "roman": {
+      "word_edits": 79,
+      "words": 116,
+      "letter_edits": 299,
+      "letters": 791
+     }
+    },
+    "telugu_nf_018": {
+     "strict": {
+      "word_edits": 94,
+      "words": 164,
+      "letter_edits": 370,
+      "letters": 1004
+     },
+     "roman": {
+      "word_edits": 91,
+      "words": 164,
+      "letter_edits": 270,
+      "letters": 1054
+     }
+    },
+    "telugu_nf_019": {
+     "strict": {
+      "word_edits": 61,
+      "words": 139,
+      "letter_edits": 246,
+      "letters": 885
+     },
+     "roman": {
+      "word_edits": 58,
+      "words": 139,
+      "letter_edits": 228,
+      "letters": 945
+     }
+    },
+    "telugu_nf_021": {
+     "strict": {
+      "word_edits": 97,
+      "words": 151,
+      "letter_edits": 425,
+      "letters": 978
+     },
+     "roman": {
+      "word_edits": 94,
+      "words": 151,
+      "letter_edits": 327,
+      "letters": 1027
+     }
+    },
+    "telugu_nf_022": {
+     "strict": {
+      "word_edits": 77,
+      "words": 163,
+      "letter_edits": 397,
+      "letters": 1119
+     },
+     "roman": {
+      "word_edits": 77,
+      "words": 163,
+      "letter_edits": 352,
+      "letters": 1166
+     }
+    }
+   }
+  },
+  "Hindi": {
+   "recordings": 42,
+   "missing": [],
+   "strict": {
+    "wer": 34.2,
+    "cer": 33.19
+   },
+   "roman": {
+    "wer": 33.49,
+    "cer": 29.53
+   },
+   "units": {
+    "hindi_nf_001": {
+     "strict": {
+      "word_edits": 4041,
+      "words": 12708,
+      "letter_edits": 17739,
+      "letters": 59736
+     },
+     "roman": {
+      "word_edits": 3894,
+      "words": 12708,
+      "letter_edits": 16639,
+      "letters": 71114
+     }
+    },
+    "hindi_nf_002": {
+     "strict": {
+      "word_edits": 1304,
+      "words": 6206,
+      "letter_edits": 5568,
+      "letters": 28831
+     },
+     "roman": {
+      "word_edits": 1247,
+      "words": 6206,
+      "letter_edits": 4978,
+      "letters": 34435
+     }
+    },
+    "hindi_itw_001": {
+     "strict": {
+      "word_edits": 411,
+      "words": 1446,
+      "letter_edits": 1995,
+      "letters": 7023
+     },
+     "roman": {
+      "word_edits": 400,
+      "words": 1446,
+      "letter_edits": 2029,
+      "letters": 8204
+     }
+    },
+    "hindi_itw_002": {
+     "strict": {
+      "word_edits": 713,
+      "words": 3178,
+      "letter_edits": 3435,
+      "letters": 15660
+     },
+     "roman": {
+      "word_edits": 684,
+      "words": 3178,
+      "letter_edits": 3574,
+      "letters": 18499
+     }
+    },
+    "hindi_itw_003": {
+     "strict": {
+      "word_edits": 106,
+      "words": 698,
+      "letter_edits": 420,
+      "letters": 3196
+     },
+     "roman": {
+      "word_edits": 98,
+      "words": 698,
+      "letter_edits": 426,
+      "letters": 3983
+     }
+    },
+    "hindi_itw_006": {
+     "strict": {
+      "word_edits": 1935,
+      "words": 7507,
+      "letter_edits": 9275,
+      "letters": 35178
+     },
+     "roman": {
+      "word_edits": 1907,
+      "words": 7507,
+      "letter_edits": 10181,
+      "letters": 42380
+     }
+    },
+    "hindi_itw_007": {
+     "strict": {
+      "word_edits": 689,
+      "words": 2586,
+      "letter_edits": 3377,
+      "letters": 12355
+     },
+     "roman": {
+      "word_edits": 648,
+      "words": 2586,
+      "letter_edits": 3658,
+      "letters": 14591
+     }
+    },
+    "hindi_itw_008": {
+     "strict": {
+      "word_edits": 4439,
+      "words": 8866,
+      "letter_edits": 19896,
+      "letters": 44679
+     },
+     "roman": {
+      "word_edits": 4242,
+      "words": 8866,
+      "letter_edits": 18726,
+      "letters": 48596
+     }
+    },
+    "hindi_itw_011": {
+     "strict": {
+      "word_edits": 79,
+      "words": 290,
+      "letter_edits": 369,
+      "letters": 1431
+     },
+     "roman": {
+      "word_edits": 77,
+      "words": 290,
+      "letter_edits": 382,
+      "letters": 1686
+     }
+    },
+    "hindi_itw_012": {
+     "strict": {
+      "word_edits": 71,
+      "words": 250,
+      "letter_edits": 259,
+      "letters": 1074
+     },
+     "roman": {
+      "word_edits": 65,
+      "words": 250,
+      "letter_edits": 272,
+      "letters": 1354
+     }
+    },
+    "hindi_itw_013": {
+     "strict": {
+      "word_edits": 165,
+      "words": 350,
+      "letter_edits": 722,
+      "letters": 1660
+     },
+     "roman": {
+      "word_edits": 165,
+      "words": 350,
+      "letter_edits": 759,
+      "letters": 1877
+     }
+    },
+    "hindi_itw_014": {
+     "strict": {
+      "word_edits": 115,
+      "words": 336,
+      "letter_edits": 481,
+      "letters": 1571
+     },
+     "roman": {
+      "word_edits": 110,
+      "words": 336,
+      "letter_edits": 512,
+      "letters": 1842
+     }
+    },
+    "hindi_itw_017": {
+     "strict": {
+      "word_edits": 21,
+      "words": 202,
+      "letter_edits": 64,
+      "letters": 939
+     },
+     "roman": {
+      "word_edits": 19,
+      "words": 202,
+      "letter_edits": 74,
+      "letters": 1152
+     }
+    },
+    "hindi_itw_018": {
+     "strict": {
+      "word_edits": 1088,
+      "words": 3366,
+      "letter_edits": 6170,
+      "letters": 18515
+     },
+     "roman": {
+      "word_edits": 1047,
+      "words": 3366,
+      "letter_edits": 6300,
+      "letters": 21071
+     }
+    },
+    "hindi_ff_001": {
+     "strict": {
+      "word_edits": 6421,
+      "words": 17013,
+      "letter_edits": 30468,
+      "letters": 81407
+     },
+     "roman": {
+      "word_edits": 6391,
+      "words": 17013,
+      "letter_edits": 33953,
+      "letters": 97575
+     }
+    },
+    "hindi_ff_002": {
+     "strict": {
+      "word_edits": 5325,
+      "words": 10638,
+      "letter_edits": 22830,
+      "letters": 49928
+     },
+     "roman": {
+      "word_edits": 5304,
+      "words": 10638,
+      "letter_edits": 26238,
+      "letters": 60899
+     }
+    },
+    "hindi_ff_006": {
+     "strict": {
+      "word_edits": 1493,
+      "words": 4686,
+      "letter_edits": 6585,
+      "letters": 21988
+     },
+     "roman": {
+      "word_edits": 1480,
+      "words": 4686,
+      "letter_edits": 7580,
+      "letters": 26963
+     }
+    },
+    "hindi_ff_007": {
+     "strict": {
+      "word_edits": 1206,
+      "words": 4445,
+      "letter_edits": 6832,
+      "letters": 21925
+     },
+     "roman": {
+      "word_edits": 1203,
+      "words": 4445,
+      "letter_edits": 7065,
+      "letters": 25358
+     }
+    },
+    "hindi_ff_011": {
+     "strict": {
+      "word_edits": 556,
+      "words": 2574,
+      "letter_edits": 2850,
+      "letters": 12411
+     },
+     "roman": {
+      "word_edits": 550,
+      "words": 2574,
+      "letter_edits": 2985,
+      "letters": 14561
+     }
+    },
+    "hindi_ff_013": {
+     "strict": {
+      "word_edits": 328,
+      "words": 1236,
+      "letter_edits": 1646,
+      "letters": 5968
+     },
+     "roman": {
+      "word_edits": 323,
+      "words": 1236,
+      "letter_edits": 1779,
+      "letters": 7162
+     }
+    },
+    "hindi_ff_014": {
+     "strict": {
+      "word_edits": 105,
+      "words": 345,
+      "letter_edits": 473,
+      "letters": 1634
+     },
+     "roman": {
+      "word_edits": 105,
+      "words": 345,
+      "letter_edits": 538,
+      "letters": 1978
+     }
+    },
+    "hindi_ff_015": {
+     "strict": {
+      "word_edits": 49,
+      "words": 265,
+      "letter_edits": 153,
+      "letters": 1195
+     },
+     "roman": {
+      "word_edits": 48,
+      "words": 265,
+      "letter_edits": 173,
+      "letters": 1512
+     }
+    },
+    "hindi_ff_016": {
+     "strict": {
+      "word_edits": 190,
+      "words": 307,
+      "letter_edits": 761,
+      "letters": 1468
+     },
+     "roman": {
+      "word_edits": 176,
+      "words": 307,
+      "letter_edits": 766,
+      "letters": 1750
+     }
+    },
+    "hindi_ff_017": {
+     "strict": {
+      "word_edits": 142,
+      "words": 241,
+      "letter_edits": 476,
+      "letters": 1092
+     },
+     "roman": {
+      "word_edits": 141,
+      "words": 241,
+      "letter_edits": 519,
+      "letters": 1347
+     }
+    },
+    "hindi_ff_018": {
+     "strict": {
+      "word_edits": 117,
+      "words": 216,
+      "letter_edits": 351,
+      "letters": 1029
+     },
+     "roman": {
+      "word_edits": 115,
+      "words": 216,
+      "letter_edits": 366,
+      "letters": 1308
+     }
+    },
+    "hindi_ff_020": {
+     "strict": {
+      "word_edits": 259,
+      "words": 270,
+      "letter_edits": 885,
+      "letters": 1122
+     },
+     "roman": {
+      "word_edits": 195,
+      "words": 270,
+      "letter_edits": 487,
+      "letters": 1355
+     }
+    },
+    "hindi_ff_021": {
+     "strict": {
+      "word_edits": 63,
+      "words": 194,
+      "letter_edits": 198,
+      "letters": 904
+     },
+     "roman": {
+      "word_edits": 62,
+      "words": 194,
+      "letter_edits": 207,
+      "letters": 1110
+     }
+    },
+    "hindi_ff_022": {
+     "strict": {
+      "word_edits": 42,
+      "words": 254,
+      "letter_edits": 162,
+      "letters": 1132
+     },
+     "roman": {
+      "word_edits": 42,
+      "words": 254,
+      "letter_edits": 179,
+      "letters": 1391
+     }
+    },
+    "hindi_ff_023": {
+     "strict": {
+      "word_edits": 44,
+      "words": 221,
+      "letter_edits": 186,
+      "letters": 1070
+     },
+     "roman": {
+      "word_edits": 43,
+      "words": 221,
+      "letter_edits": 190,
+      "letters": 1342
+     }
+    },
+    "hindi_nf_003": {
+     "strict": {
+      "word_edits": 2426,
+      "words": 7664,
+      "letter_edits": 12417,
+      "letters": 37025
+     },
+     "roman": {
+      "word_edits": 2392,
+      "words": 7664,
+      "letter_edits": 13407,
+      "letters": 43747
+     }
+    },
+    "hindi_nf_006": {
+     "strict": {
+      "word_edits": 1084,
+      "words": 3563,
+      "letter_edits": 5758,
+      "letters": 17596
+     },
+     "roman": {
+      "word_edits": 1070,
+      "words": 3563,
+      "letter_edits": 6039,
+      "letters": 20535
+     }
+    },
+    "hindi_nf_007": {
+     "strict": {
+      "word_edits": 1198,
+      "words": 3408,
+      "letter_edits": 6488,
+      "letters": 16981
+     },
+     "roman": {
+      "word_edits": 1196,
+      "words": 3408,
+      "letter_edits": 7063,
+      "letters": 19871
+     }
+    },
+    "hindi_nf_010": {
+     "strict": {
+      "word_edits": 879,
+      "words": 2225,
+      "letter_edits": 3340,
+      "letters": 9951
+     },
+     "roman": {
+      "word_edits": 870,
+      "words": 2225,
+      "letter_edits": 3775,
+      "letters": 12513
+     }
+    },
+    "hindi_nf_011": {
+     "strict": {
+      "word_edits": 846,
+      "words": 2758,
+      "letter_edits": 4354,
+      "letters": 13530
+     },
+     "roman": {
+      "word_edits": 837,
+      "words": 2758,
+      "letter_edits": 4567,
+      "letters": 15682
+     }
+    },
+    "hindi_nf_012": {
+     "strict": {
+      "word_edits": 265,
+      "words": 1166,
+      "letter_edits": 1401,
+      "letters": 5561
+     },
+     "roman": {
+      "word_edits": 262,
+      "words": 1166,
+      "letter_edits": 1420,
+      "letters": 6537
+     }
+    },
+    "hindi_nf_013": {
+     "strict": {
+      "word_edits": 328,
+      "words": 870,
+      "letter_edits": 1034,
+      "letters": 3845
+     },
+     "roman": {
+      "word_edits": 323,
+      "words": 870,
+      "letter_edits": 1166,
+      "letters": 4818
+     }
+    },
+    "hindi_nf_014": {
+     "strict": {
+      "word_edits": 98,
+      "words": 240,
+      "letter_edits": 510,
+      "letters": 1253
+     },
+     "roman": {
+      "word_edits": 95,
+      "words": 240,
+      "letter_edits": 546,
+      "letters": 1432
+     }
+    },
+    "hindi_nf_015": {
+     "strict": {
+      "word_edits": 57,
+      "words": 214,
+      "letter_edits": 280,
+      "letters": 988
+     },
+     "roman": {
+      "word_edits": 57,
+      "words": 214,
+      "letter_edits": 293,
+      "letters": 1144
+     }
+    },
+    "hindi_nf_019": {
+     "strict": {
+      "word_edits": 63,
+      "words": 236,
+      "letter_edits": 332,
+      "letters": 1116
+     },
+     "roman": {
+      "word_edits": 63,
+      "words": 236,
+      "letter_edits": 343,
+      "letters": 1285
+     }
+    },
+    "hindi_nf_020": {
+     "strict": {
+      "word_edits": 61,
+      "words": 202,
+      "letter_edits": 372,
+      "letters": 1064
+     },
+     "roman": {
+      "word_edits": 61,
+      "words": 202,
+      "letter_edits": 384,
+      "letters": 1233
+     }
+    },
+    "hindi_nf_021": {
+     "strict": {
+      "word_edits": 45,
+      "words": 214,
+      "letter_edits": 274,
+      "letters": 1093
+     },
+     "roman": {
+      "word_edits": 45,
+      "words": 214,
+      "letter_edits": 288,
+      "letters": 1301
+     }
+    },
+    "hindi_nf_022": {
+     "strict": {
+      "word_edits": 106,
+      "words": 294,
+      "letter_edits": 571,
+      "letters": 1471
+     },
+     "roman": {
+      "word_edits": 104,
+      "words": 294,
+      "letter_edits": 594,
+      "letters": 1696
+     }
+    }
+   }
+  }
+ }
+}

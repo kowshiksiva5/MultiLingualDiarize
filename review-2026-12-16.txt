@@ -1,0 +1,151 @@
+##### review:promise
+- [wrong-transcript] audio.py:35 Work folder cache is not tied to the recording, so a stale transcript can be written under a new name
+    prepare() returns the existing raw.wav/hp.wav whenever they exist. decode_*.json, speakers.npz and second_engine.json (cli.py:101, 83, 124) are also keyed only by file name, never by source file, languages, terms, second-engine id or activity (--no-speakers vs speakers). The receipt then names the new file with the old file's content.
+    fix: 
+- [minor] cli.py:58 render_srt labels every cue 'SNone' when there are no speaker labels
+    `names.get(turn['speaker'], f"S{turn['speaker']}")` with speaker None gives 'SNone'. render_markdown handles None ('Unknown'), the SRT does not.
+    fix: 
+- [misleading-receipt] pipeline.py:312 confirmed_share is inflated: skeleton collisions plus an LCS with no time limit count unrelated words as confirmed
+    _matches() calls align() with all-zero times, so a word is 'confirmed' by any same-skeleton word anywhere in the other decode's 30 s block, in order. skeleton() drops all vowels after the first letter, so the, to, tea, ta all become 't' and hai, hi, ho, hu, he all become 'h'. Hindi function words collide constantly. The markdown header claims the share was 'heard by a second decode'.
+    fix: 
+- [misleading-receipt] cli.py:165 mean_agreement averages silent blocks as perfect (1.0) and unvoted blocks as 0.0
+    In consensus, a block with no speech and empty keys gets overlap() = 1.0 for empty vs empty. A block that no candidate covered keeps agreement 0.0 and enters the mean as 0. cli.py:165 averages every row, so the number depends on how much silence the recording has, not on how well the decodes agree.
+    fix: 
+- [misleading-receipt] pipeline.py:381 coverage can read about 1.0 with only one word every 4 seconds
+    Each word is dilated by +-2 s before intersecting with diarizer activity, so one word per 4 s paints all the speech as covered. coverage() never checks word density, so a stretch where a decode gave up (a gist, the `or span` fallback in consensus) still counts as covered.
+    fix: 
+- [promise-broken] pipeline.py:376 numbers_to_check misses most spoken figures, though the docstring says 'every figure-like word'
+    NUMBER_WORDS has no eleven to nineteen or fifteen-style words, no Hindi 11-99 forms (पंद्रह, बारह, पच्चीस), and no Telugu numerals at all, although Telugu is a core language. Only digits and a short list match.
+    fix: 
+- [misleading-receipt] cli.py:44 'What the second engine heard there' uses the second engine's raw times, but the not-settled spans are on the retimed timeline
+    The second engine's words are passed to render_markdown unretimed (the `second` list from second_engine.json), while todo comes from retime()+consensus(). retime()'s own docstring says aligners place words many seconds off where people talk over each other, which is exactly where a stretch stays unsettled. The same raw-time lookup is in focus() (cli.py:213).
+    fix: 
+- [misleading-receipt] cli.py:199 focus decodes the same window several times and counts the copies as separate confirming decodes
+    The loop assumes `before` changes the window start, but a = max(0, start-before) is clamped to 0. For start <= 50 s all four `before` values give the same a, the same b and no lead (fewer than 12 lead words), so each variant is decoded 4 times. The decoder is greedy and deterministic (make_sampler(0.0)), so the copies are identical. They enter consensus() as distinct voters under different labels. The comment says '8 more decodes'. The prompt also drops the run's --terms (prompt_for(languages) without terms).
+    fix: 
+- [misleading-receipt] cli.py:171 wall_seconds is overwritten by the cached re-run, so the receipt loses the real cost
+    t0 is taken at the start of transcribe() and transcript.json is rewritten on every run. A `--names` re-run (decodes nothing, per the docstring) overwrites wall_seconds with a few seconds, while `decodes` still lists every pass.
+    fix: 
+- [promise-broken] cli.py:93 When the diarizer keeps no speakers, activity is all False and the effort loop can never fire
+    diarize() drops speakers under 2 s of talk. If none remain, probs has 0 columns and `(probs > 0.5).any(1)` is all False. Every block has speech 0, so unsettled() (needs speech >= 3) always returns [], the density filters are off, coverage is None, and the 'scales by itself' loop breaks at extra=0 whatever the decodes disagree on.
+    fix: 
+- [dead-code] pipeline.py:348 `row['voters'] < 2` in unsettled() is dead
+    A block with one voter has no other decode to confirm it, so consensus sets confirmed to 0.0, and 0.0 < SETTLED already queues it. The clause can never change the result. Removing it still passes selfcheck, confirming nothing tests it.
+    fix: 
+- [dead-code] text.py:91 edits(), wer() and agreement() are never called by the tool, only by selfcheck
+    They are not used in cli, pipeline, engines or speakers. The selfcheck asserts on wer and agreement therefore test unused code rather than anything the pipeline does.
+    fix: 
+- [minor] selfcheck.py:112 Selfcheck has no assert for several receipt and consensus behaviours; mutations still print 'selfcheck ok'
+    Ran each mutation on a copy under the scratchpad. These still pass: coverage() replaced by `return 0.0`; the consensus weight penalty -(len(keys)-2)/2 set to 0; the Latin-script tie-break removed; the block-row 'confirmed' replaced by 1.0; the row 'agreement' replaced by 1.0 (so the receipt's mean_agreement and confirmed_share inputs are untested); dense_until()'s early return replaced by `pass`; block_cuts() shifted by 3 s; the retime memo bypassed; the `row['voters']<2` clause removed. render_markdown, render_srt, focus, the transcribe effort loop (break and MOSTLY paths), the receipt assembly and mean_agreement have no assert at all. Line 122 (`numbers(...)[-1] == 'percent'`) is a weak check, but removing NUMBER_WORDS makes it fail, so it is not vacuous. The asserts that do bite: density filter, SETTLED, _settle, witness-as-text, crammed.
+    fix: 
+- [promise-broken] engines.py:131 'Local only' is not enforced: every model load can download from the network, unpinned
+    Nemotron(), Whisper() (mlx_audio.stt.load, mlx_whisper.transcribe with a repo id) and speakers.diarize() all resolve Hugging Face repo ids with no revision pin and no offline switch. The first run, or a cleared ~/.cache/huggingface, silently downloads multi-GB weights, and upstream changes would change results between runs. No speech goes to a cloud service, but the 'local only, no network' reading of HANDOFF item 3 depends on the cache being warm.
+    fix: 
+- [promise-broken] cli.py:228 'No flags needed' is false for anything but Hindi/Telugu/English
+    The module docstring promises any Indic language, but the default prompt and `native` logic use --languages hindi,telugu,english. A Tamil, Kannada or Bengali recording is decoded with a prompt that says Hindi in Devanagari and Telugu in Telugu script. The second engine is chosen per detected script, but the prompt is not. `--languages hinglish` or any name outside SCRIPTS raises KeyError in prompt_for (engines.py:21).
+    fix: 
+##### review:alignment
+- [misleading-receipt] text.py:88 skeleton() collapses repeated digits, so 10, 100 and 1000 confirm each other
+    skeleton() ends with re.sub(r"(.)\1+", r"\1", ...), which also collapses runs of digits. '10', '100' and '1000' all key to '10'; '50', '500' and '5' vs '55' collapse the same way, and '1.5' keys like '15'. Both the vote and the support count use this key, so decodes that disagree on a figure by orders of magnitude confirm each other. The tool exists to check figures by ear, and numbers()/receipt report 'confirmed_by' for them. Wrong figures are shown unmarked (no angle brackets) as if two decodes had heard them.
+    fix: 
+- [wrong-transcript] pipeline.py:287 _seam can cross: x is cut late and y enters early, so a stretch is written twice and times run backwards
+    _seam picks the shared run nearest to t but allows it to lie up to reach=15 s away on either side. Neighbouring seams are not constrained against each other. When block k takes decode Y, its start is set by seam(k-1,k) and its end by seam(k,k+1). If the first is about +12 s after the cut and the second about -12 s before the next cut, then lo > hi, so Y's range is empty and range(lo, hi) emits nothing. The previous block, which keeps X, ends past the point where the next block's decode Z starts, so the overlap appears twice. block_cuts allows cuts only 18 s apart (30 s +-6 s each), so the two windows of 15 s can overlap. Nothing clamps lo/hi to the block or checks lo <= hi (consensus lines 335-337).
+    fix: 
+- [wrong-transcript] pipeline.py:260 retime shifts un-anchored head words below 0, and consensus then drops them (also the tail past the last cut)
+    Before the first anchor a decode moves rigidly with it (starts += own - at[0]), so its leading words can get negative start times. In consensus the first block begins at t0=0.0 and takes np.searchsorted(starts, 0.0), so every word with start < 0 is dropped even when that decode wins the block. The same rule drops words pushed to or past the final cut (duration) by the tail shift (line 261). No row, receipt or log notes it. A mirrored effect: the .srt/.md would also show negative stamps if those words survived elsewhere.
+    fix: 
+- [wrong-transcript] pipeline.py:306 Density filter lets the witness outvote every main decode: the block ends up with no text at all
+    The filter keeps only decodes with at least MIN_BLOCK_DENSITY words per speech second, and falls back to the unfiltered set only if nothing survives. The witness counts as a survivor. If the main decodes are sparse (they skipped or summarised the talk) and the second engine is dense, span holds only the witness, candidates is empty and the block is skipped with `continue`: no text, pass None, voters 0. Without a witness the same sparse decodes are kept by the fallback, so the same input yields text. A sparse main decode of real speech is discarded in favour of nothing.
+    fix: 
+- [promise-broken] pipeline.py:362 repair_windows clamps only the start: windows at the file head can be far shorter than MIN_REPAIR and repeat exactly between rounds
+    start=max(0, min(a, b-MIN_REPAIR) - before) is clamped at 0 but the end stays b, so a stretch near the start yields a window shorter than MIN_REPAIR (the comment says short windows drift into a gist). Because the start clamps to 0, the window no longer changes with `before`, which breaks the docstring promise that no stretch is decoded twice from the same starting point. In cli the name is f'{variant}@{a}-{b}', variants alternate by round parity and REPAIR_CONTEXT differs per round, so rounds 0 and 2 (raw) and 1 and 3 (hp) give the same name, hit decode_<name>.json, and add no new voter.
+    fix: 
+- [minor] pipeline.py:185 align's 2000-word chunks reuse words of the other decode and can step backwards across a chunk boundary
+    Each chunk of A is aligned against its own slice of B (those within band of the chunk's times) and the traced pairs are concatenated without constraining them to start after the previous chunk's last B index. On long decodes (retime aligns whole 5,000+ word decodes) the pairs are not an ordered one-to-one matching at the chunk edges. The effect is small because retime keeps only 3+ runs and _rising drops backwards anchors; it can still add a wrong time to a word's seen list.
+    fix: 
+- [misleading-receipt] cli.py:101 Decode and second-engine caches are keyed by name only, so a re-run with different settings reuses stale decodes
+    decode_<name>.json (line 101) and second_engine.json (line 123) are read whenever they exist; nothing records the languages, terms, primers, audio gain or model version they were made with. HANDOFF/cli docstring promise a re-run only to name speakers is instant, which is fine, but re-running the same output folder with different --languages or --terms silently reuses decodes made with the old prompt (and a second engine chosen for the old main language), and the receipt lists the new languages.
+    fix: 
+##### verify:promise
+- confirmed: Work folder cache not tied to the recording
+    audio.py:34-36 returns existing raw.wav/hp.wav if present without looking at src. cli.py:76-129 keys decode_*.json, speakers.npz and second_engine.json by name only. No source, languages, terms or no_speakers fingerprint is stored. `--out X` reused for b.m4a gives a's audio and decodes under b's file name. Changed --terms or --languages is ignored because the decode caches exist. Derived from code; not run on audio.
+- confirmed: render_srt prints 'SNone' for unlabelled words
+    cli.py:58 names.get(turn['speaker'], f"S{turn['speaker']}") evaluates the default eagerly. With speaker None (--no-speakers leaves no 'speaker' key, so turns() uses w.get -> None) it gives 'SNone'. render_markdown at cli.py:35 handles None, so the two outputs differ.
+- confirmed: confirmed_share inflated by skeleton collisions and untimed LCS
+    pipeline.py:~312 _matches calls align with np.zeros times, so there is no time band inside the block. Ran my snippet on the two non-overlapping sentences: _matches share = 0.5714 (the same as reported). Words like the/to/tea collapse to the same skeleton.
+- confirmed: mean_agreement averages silent blocks as 1.0 and uncovered blocks as 0.0
+    pipeline.py:~320 overlap(): empty keys vs empty keys gives 1.0 (when at least two voters). An uncovered block keeps agreement 0.0 (row init at pipeline.py:302). cli.py:165 takes np.mean over every row, so the figure moves with the amount of silence. Derived from code.
+- confirmed: coverage reads ~1.0 with one word per 4 s
+    pipeline.py:381-388 dilates each word by 2 s each side and never checks word density. Ran a snippet: 25 words, one every 4.0 s, against 100 s of all-active speech gives coverage 0.983.
+- confirmed: numbers_to_check misses most spoken figures
+    pipeline.py:376 NUMBER_WORDS has no eleven-nineteen, no Hindi 11-99 forms, no Telugu numerals. Ran numbers() on 'fifteen eleven पंद्रह పది ఇరవై twelve 15 lakh': returned only ['15','lakh']. The docstring says 'Every figure-like word'.
+- confirmed: 'What the second engine heard' uses raw (unretimed) second-engine times
+    cli.py:121-123 loads `second` from second_engine.json and passes it to render_markdown (cli.py:44) and focus (cli.py:213) untouched. retime() returns a copy (pipeline.py: out = {...}), so passes['second engine'] is retimed but `second` is not. not_settled spans come from the retimed blocks. The mechanism is real. How many seconds off in practice needs real audio (the retime docstring says 'many seconds' in crosstalk).
+- confirmed: focus decodes the same window repeatedly and counts the copies as voters
+    cli.py:199-205: a = max(0, start-before). For start <= 50 all four before values (110,80,140,50) give a=0; b is identical; lead is empty (no words before 0 and the lead filter needs >= MIN_LEAD_WORDS). Variants alternate raw/hp with 2 samples, so 8 decodes are 2 distinct inputs x 4. Greedy decoding is deterministic, as the repair_windows docstring itself states. Each gets a distinct label so consensus counts them as separate voters (support shows 7). prompt_for(doc['receipt']['languages']) at cli.py:196 omits terms, and terms are not in the receipt. Not run on a model.
+- confirmed: wall_seconds overwritten by a cached re-run
+    cli.py:73 t0 is set at the start of every transcribe(); cli.py:171 writes round(time.time()-t0); cli.py:177 rewrites transcript.json each run. A --names re-run decodes nothing, so wall_seconds becomes a few seconds while receipt['decodes'] still lists every pass.
+- confirmed: Diarizer keeps no speakers -> activity all False -> effort loop never fires
+    speakers.py:15-17 drops speakers under 2 s, so probs can have 0 columns. cli.py:93 `(probs > 0.5).any(1)` is then all False (not None). speech_seconds (pipeline.py:32-35) returns 0.0 for every block, so unsettled() needs speech >= 3 and returns []. Ran: unsettled([{'speech':5,...,'confirmed':0.0}]) = [(0,30)] but with speech 0.0 = []. coverage returns None (activity.any() False). The loop then breaks at extra=0.
+- confirmed: row['voters'] < 2 in unsettled() is dead
+    pipeline.py:~348. With voters of 0 or 1, keys has at most one decode, hits[a] is empty, support is all 0, so confirmed is 0.0 (or the row default 0.0), and 0.0 < SETTLED (0.8, pipeline.py:22) already queues it. Witness-plus-one-candidate has voters 2. So the clause never changes the result.
+- confirmed: edits/wer/agreement in text.py used only by selfcheck
+    grep over mixscribe/*.py outside text.py finds wer and agreement only in selfcheck.py:8,18,19,23. cli, pipeline, engines, speakers do not reference them (the 'agreement' hits in cli/pipeline are the unrelated row key and a local overlap function). Dead from the tool's point of view.
+- confirmed: Selfcheck lacks asserts for several receipt/consensus behaviours
+    grep shows no coverage(), render_*, mean_agreement or focus in selfcheck.py; the only numbers() assert is line 122. I did not re-run each of the listed mutations; the absence of asserts for coverage and the receipt is verified by grep, and the other mutation claims are plausible but unchecked here.
+- refuted: 'Local only' not enforced: model loads can download from the network
+    HANDOFF.md item 3 reads 'Open source and local only. No paid or cloud speech service'; the State section says weights live in ~/.cache/huggingface. No audio goes to a service, and engines.py uses open weights. Downloading weights on a cold cache and not pinning revisions is a reproducibility point, not a broken promise in HANDOFF. grep for offline/HF_/hf_hub in mixscribe/ finds no pin or offline switch, so the facts are right but the cited claim is not violated.
+- unclear: 'No flags needed' false for languages other than Hindi/Telugu/English
+    Part confirmed by code: engines.py:21 SCRIPTS[lang] raises KeyError for a name outside SCRIPTS (e.g. 'hinglish'), and SCRIPTS does cover tamil/kannada/bengali etc., so `--languages tamil` works. Whether the default prompt (default languages hindi,telugu,english, cli.py:228) makes Nemotron write Tamil in the wrong script needs a model and audio. HANDOFF scope only requires Hindi, Telugu and English, so the HANDOFF promise is kept; only the module docstring's 'any Indic language' is wider.
+##### review:flow
+- [wrong-transcript] cli.py:75 work/ cache has no fingerprint: another file, other --languages/--terms, or older code reuses stale audio and decodes
+    Everything in work/ (raw.wav, hp.wav, gain_db.txt, speakers.npz, decode_*.json, second_engine.json, english.json) is keyed only by the --out folder (default <stem>.mixscribe next to the recording). audio.prepare returns early when raw.wav and hp.wav exist, without checking which source made them. decode_*.json, second_engine.json and english.json are keyed only by pass name. The prompt, languages, terms, source file and code version are not part of any key. Nothing in the receipt says a cache was reused.
+    fix: 
+- [misleading-receipt] cli.py:107 For recordings under about 2.5 minutes the extra full decodes and repair decodes are exact copies of earlier ones, so they falsely confirm the text
+    PASS_PLANS differ only in first-window length (180/90/60/150 s). When the file is shorter than window+WINDOW/3 the whole file is one window for every plan. The same holds for the repair decodes: repair_windows gives start=0 for a short file, so the repair is the whole file again. Decoding is deterministic, so full(2) 'raw@60' duplicates full(0) 'raw@180', full(3) 'hp@150' duplicates full(1) 'hp@90', and later 'raw@0-end' and 'hp@0-end' repairs duplicate them again. Each copy is counted as an independent voter. consensus then reports confirmed=1.0, high agreement, and the stretch leaves `unsettled`.
+    fix: 
+- [wrong-transcript] cli.py:126 The second engine is kept on its own raw timeline, but 'Check these by ear' and focus look it up on the retimed consensus timeline
+    pipeline.retime exists because decode times can be many seconds off. consensus votes on the retimed copies, but cli stores and later uses the unretimed `second` list. render_markdown (line 44) and focus (line 213) pick second-engine words with `a <= w['start'] < b`, where a and b are consensus times from the retimed words or from the user's span.
+    fix: 
+- [minor] cli.py:58 SRT labels every cue 'SNone' when there is no speaker label; markdown says 'Unknown'
+    render_srt builds the fallback label as f"S{turn['speaker']}", but the speaker is None under --no-speakers, and also for any word that diarization left unlabelled. render_markdown handles None as 'Unknown', so the two outputs disagree.
+    fix: 
+- [minor] cli.py:202 focus on a span past the end of the recording (or start>end) silently writes an empty result, and ignores --terms
+    a=max(0,start-before) and b=min(duration,end+15) can give a>b. run_pass then does no decode (end-t>1 is false) and returns empty words, but the report still says '<n> more decodes' with empty lines and a second-engine line of nothing, with no error. Separately, the prompt is rebuilt from receipt['languages'] only: terms are not stored in the receipt, so focus decodes without the biasing terms the main run used.
+    fix: 
+- [minor] audio.py:18 ffmpeg failure surfaces as a bare CalledProcessError with the reason hidden; an unknown --languages value crashes with KeyError only after diarization has run
+    decode() uses capture_output=True with check=True, so the traceback shows the command and exit status but never ffmpeg's stderr (a bad path, no audio stream, an unreadable codec). A missing ffmpeg binary gives a bare FileNotFoundError. prompt_for() is called at cli.py:96, after speakers.diarize has already run, and does SCRIPTS[lang] with no validation.
+    fix: 
+- [crash] audio.py:55 level_report crashes with IndexError on audio shorter than one 25 ms frame (including empty audio)
+    frame_db returns an empty array for fewer than 400 samples, and np.percentile of an empty array raises. prepare() guards the gain computation with `len(plain) >= 400`, but cli.transcribe calls level_report(samples['raw']) unguarded.
+    fix: 
+##### verify:alignment
+- confirmed: skeleton() collapses repeated digits, so 10, 100 and 1000 confirm each other
+    text.py:88 re.sub(r"(.)\1+",...) runs over digits too. Snippet: skeleton('10'),('100'),('1000') -> '10','10','10'; skeleton('1.5') == skeleton('15') == '15'. consensus(retime(...)) on three decodes saying 10 / 100 / 1000 crore printed [('10', 2), ('crore', 2)], so the figure gets support=2 and render_markdown (cli.py:35) leaves it unbracketed, numbers_to_check (cli.py:170) says confirmed_by=2.
+- confirmed: _seam can cross: x cut late and y entered early, so a stretch is written twice and times run backwards
+    pipeline.py:287-293 picks the shared run nearest t within reach=15 on either side, with no relation between seam(k-1,k) and seam(k,k+1); consensus 335-337 then does range(lo,hi) with no lo<=hi check. Model-free snippet (cuts [0,30,48,78], X wins block 0 sharing with Y only from 41 s, Y wins block 1 sharing with Z only at 33-37 s, Z wins block 2, 195 true words): consensus returned 206 words and one backwards step (41.2 -> 37.2), i.e. 11 doubled words.
+- confirmed: retime shifts un-anchored head words below 0 and consensus drops them
+    pipeline.py:260 (and 261 for the tail) shift un-anchored words rigidly; consensus uses np.searchsorted(starts, t0=0.0) so starts<0 are excluded. Snippet: B has 10 extra words then 30 shared words, A and C have the 30; retime gave B starts [-4.0, -3.6, ..., -0.4, 0.0, 0.4]; consensus({B}, [0,20,40]) returned 30 words of B's 40 (the 10 leading words lost). Tail words at or past the final cut are lost the same way.
+- confirmed: Density filter lets the witness outvote every main decode: block ends up with no text
+    pipeline.py:305-306: the `or span` fallback only fires if the filter empties span; the witness (60 words, dense) survives, so span={witness}, candidates=[] at line 309 and the block is skipped. Snippet: A, B with 6 words over 20 s of speech, witness with 60 words: consensus returned 0 words, pass None, voters 0; without the witness the same call returned 6 words from A.
+- confirmed: repair_windows clamps only the start: head windows shorter than MIN_REPAIR and identical between rounds
+    pipeline.py:362 start=max(0.0, min(a,b-MIN_REPAIR)-before), end stays b. Snippet: repair_windows([(0,30)],45.0) == ([(0,30)],20.0) == ([(0,30)],90.0) == [(0.0, 30)]: a 30 s window, below the 120 s minimum, independent of `before`. cli.py:101/131 names the decode f'{variant}@{a:.0f}-{b:.0f}' with variant = (raw,hp)[extra%2], so rounds 0 and 2 (raw) and 1 and 3 (hp) hit the same decode_<name>.json and run_pass (pipeline.py:98) returns the cached result: no new voter. Same for any window whose start clamps to 0.
+- confirmed: align's 2000-word chunks reuse B words and step backwards across a chunk boundary
+    pipeline.py:170-190: each chunk's B slice is selected only by time band, with no lower bound from the previous chunk's last B index, so slices overlap by up to ~band seconds of B. Snippet: 6,000-word A against a 90%-thinned B with jittered times and Zipf-like repeated vocabulary, band 15: 5403 pairs, 5398 distinct B indices (5 reused), 1 backward step. Impact small because retime keeps only runs of 3+ (_runs, line 211) and _rising drops backwards anchors.
+- confirmed: Decode and second-engine caches keyed by name only, so a re-run with different settings reuses stale decodes
+    cli.py:101 passes cache=work/decode_<name>.json; pipeline.py:98 `if cache and cache.exists(): return json.loads(...)` before anything else; cli.py:122-127 does the same for second_engine.json. Nothing stores languages, terms, prompt or gain. The default output folder (cli.py:~68, <stem>.mixscribe) is the same for any re-run of the same file, so changing --languages or --terms silently reuses the old decodes and the receipt prints the new settings. Confirmed by code reading, not run (the path needs the model). HANDOFF does not promise invalidation, so it is a stale-cache defect rather than a broken promise.
+##### verify:flow
+- confirmed: work/ cache has no fingerprint (cli.py:75)
+    audio.py:34-36 returns early if raw.wav/hp.wav exist, without checking the source. cli.py:100-105 and 123-127 key decode_*.json and second_engine.json by pass name only, and english.json by file name. The prompt, languages, terms, source and code version are in no key. The receipt has no cache-reuse field. mixscribe a.m4a then mixscribe a.mp3 (same stem), or another file with the same --out, reuses the first file's wavs and decodes. Re-running with different --terms or --languages reuses every decode. Not re-run by me (needs ffmpeg); I confirmed it by tracing the control flow.
+- confirmed: Short recordings: extra full and repair decodes are exact copies (cli.py:107)
+    pipeline.py:117 sets b=end whenever end-(t+size) < 60, so the first window covers the whole file for durations under size+60. Model-free run_pass with a deterministic fake engine, comparing PASS_PLANS decodes of the same variant: 50 s and 100 s gave raw@180==raw@60 and hp@90==hp@150 (True); 140 s gave raw@180 vs raw@60 False and hp@90 vs hp@150 True. With no primers, run_pass makes the same call in both plans. The duplicates count as voters in consensus. One overstatement: a repair [0,b] is a whole-file copy only when b equals the duration, so it only partly duplicates. The full(2) and full(3) duplicates are real. Depends on the engine being deterministic, which pipeline.py:358 assumes. Not 
+- confirmed: Second engine on raw timeline but looked up on retimed timeline (cli.py:126)
+    retime (pipeline.py:251) returns copies and leaves the input untouched. passes['second engine'] holds the raw `second` list (cli.py:127). render_markdown line 44 and focus line 213 filter it with a <= w['start'] < b, using consensus (retimed) times or the user's span. A witness that is 20 s late is voted on at the corrected time but shown at the raw time. Reasoned from the code; retime's copy semantics are visible at line 251.
+- confirmed: SRT label 'SNone' (cli.py:58)
+    Ran render_srt on two words with no speaker key and names={}. Output: '00:00:00,000 --> 00:00:02,000 / SNone: hello world'. render_markdown handles None as 'Unknown' at line 38.
+- confirmed: focus past end or start>end writes an empty result, ignores --terms (cli.py:202)
+    run_pass with start=5925, end=1920 on a 60 s array returned {'words': [], 'spans': []} without calling the engine (the fake engine would have exited). consensus on that result runs without error and returns empty words. focus then writes focus_5940_5970.md with empty decode lines and no warning. cli.py:71 and 96 are the only places terms are used, and the receipt dict (cli.py:162-167) does not store them, so focus calls prompt_for(languages) with no terms. The decode loop itself was not run with the model.
+- confirmed: ffmpeg stderr hidden; unknown --languages KeyError after diarization (audio.py:18)
+    audio.py:19 uses capture_output=True with check=True, so CalledProcessError never shows stderr. A missing ffmpeg binary raises a bare FileNotFoundError. prompt_for(['hindi','hinglish']) raises KeyError('hinglish') (run). cli.py:96 calls prompt_for after speakers.diarize at line 88, so the crash comes after the diarization model has run. The CalledProcessError text itself was not re-run (needs ffmpeg and a bad path); I confirmed it by reading the code.
+- confirmed: level_report IndexError on audio under 400 samples (audio.py:55)
+    Ran level_report on zero arrays of length 0, 100 and 399: each raised 'IndexError index -1 is out of bounds for axis 0 with size 0'. cli.py:76-77 calls it unguarded on samples['raw'].
