@@ -77,10 +77,10 @@ Needs an Apple Silicon Mac (tested on one M4 Max with 64 GB of memory), [uv](htt
 brew install ffmpeg
 git clone https://github.com/kowshiksiva5/mixscribe.git && cd mixscribe
 uv venv --python 3.12
-uv pip install -r requirements.lock.txt -e .     # the exact versions this was tested with
+uv pip install -r requirements.lock.txt -e .   # the tested versions
 source .venv/bin/activate
-hf auth login                                   # a free Hugging Face account
-HF_HUB_OFFLINE=0 mixscribe some.m4a             # first run only: downloads the models, about 38 GB
+hf auth login                                  # free Hugging Face account
+HF_HUB_OFFLINE=0 mixscribe some.m4a            # first run: fetches 38 GB
 ```
 
 Before the first run, accept the terms of Bodhan's two models with that account:
@@ -90,12 +90,12 @@ Before the first run, accept the terms of Bodhan's two models with that account:
 ## Use
 
 ```bash
-mixscribe call.m4a --names "0=Asha,1=Me"        # name the speakers afterwards; nothing is decoded again
-mixscribe call.m4a --terms "Kubernetes,Sankranti"  # names and jargon to expect
-mixscribe call.m4a --languages tamil,english    # other languages: see docs/DETAILS.md
-mixscribe call.m4a --english                    # adds a machine translation to English
-mixscribe focus call.mixscribe 05:10-05:50      # decode one passage 8 more times
-mixscribe selfcheck                             # built-in checks, no model needed
+mixscribe call.m4a --names "0=Asha,1=Me"       # name the speakers later
+mixscribe call.m4a --terms "Kubernetes,Priya"  # names and jargon to expect
+mixscribe call.m4a --languages tamil,english   # see docs/DETAILS.md
+mixscribe call.m4a --english                   # adds an English translation
+mixscribe focus call.mixscribe 05:10-05:50     # 8 more decodes of a passage
+mixscribe selfcheck                            # built-in checks, no model
 ```
 
 ## Licence and credits
