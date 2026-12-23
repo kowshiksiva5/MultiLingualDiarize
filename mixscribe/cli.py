@@ -1,12 +1,12 @@
-"""mixscribe: transcribe recordings where people switch between Hindi, Telugu and English.
+"""mixscribe: transcribe recordings, above all those where people switch between Hindi, Telugu and English.
 
   mixscribe call.m4a                              audio in, transcript out: it decides how much work the recording needs
   mixscribe call.m4a --names "0=Asha,1=Me"        name the speakers once you know them (instant, nothing is decoded again)
   mixscribe focus call.mixscribe 05:10-05:50      decode the lines that matter several more times
   mixscribe selfcheck
 
-Built and measured on Hindi, Telugu and English. --languages also takes the other languages the engine knows
-(Tamil, Kannada, Malayalam, Bengali, Gujarati, Punjabi, Marathi, Odia, Urdu); those are not measured.
+Built and measured on Hindi, Telugu and English. A recording in another language the engine knows is recognised by
+itself, or named with --languages; those languages are not measured.
 Everything runs on this Mac. The models are read from the local Hugging Face cache and the network is not used;
 to fetch a missing model, run once with HF_HUB_OFFLINE=0.
 """
@@ -20,23 +20,36 @@ import sys
 import time
 from pathlib import Path
 
+import mlx.core as mx
 import numpy as np
 
+os.environ["PYTHONSAFEPATH"] = "1"  # the engines start with python -m: never from a folder called mixscribe where the user happens to be
 os.environ.setdefault("HF_HUB_OFFLINE", "1")  # before any model library is loaded: read models from disk, ask the network nothing
 
-from . import audio, bodhan, denoise, pipeline, speakers  # noqa: E402
-from .engines import HINGLISH, SRAVAANI_WRITES, TRANSLATE, WHISPER, Nemotron, native_opinion, prompt_for, second_opinion  # noqa: E402
-from .text import script_of  # noqa: E402
+from . import audio, bodhan, denoise, feelings, pipeline, sounds, speakers  # noqa: E402
+from .engines import HINGLISH, SRAVAANI_WRITES, TRANSLATE, WHISPER, Nemotron, language_shares, native_opinion, prompt_for, second_opinion  # noqa: E402
+from .text import script_of, script_runs  # noqa: E402
 
 CLEARLY, MIN_SHARED = 1.25, 20  # another engine is also run when it shares this much more with the first decode on some sample
+LONG_SOUND = 8.0  # seconds from which the transcript says how long a sound went on
 ALSO = 0.5  # ... or when it shares at least half as many words as the best one over all samples: one more voter, a better transcript
 INDIC_SCRIPTS = {"hi", "te", "ta", "kn", "ml", "bn", "gu", "pa", "or"}
 # The script each Indic language is written in (text.script_of codes): what SraVaani is locked to and checked against.
 WRITTEN_IN = {"hindi": "hi", "marathi": "hi", "telugu": "te", "tamil": "ta", "kannada": "kn", "malayalam": "ml",
               "bengali": "bn", "gujarati": "gu", "punjabi": "pa", "odia": "or"}
 SPOKEN_NATIVE = 0.5  # share of SraVaani's words in an Indic script above which the talk is taken to be Indic speech
+ENGLISH_TALK = 0.1  # ... and below which it is English talk (0 to 0.05 there; 0.2 in a call that is one fifth Hindi)
 LANGUAGE_CODES = {"hindi": "hi", "telugu": "te", "tamil": "ta", "kannada": "kn", "malayalam": "ml", "bengali": "bn", "gujarati": "gu",
                   "punjabi": "pa", "odia": "or", "marathi": "mr", "urdu": "ur", "english": "en"}
+# The other languages the main engine knows, less Chinese, Japanese and Thai: no spaces between words, and every step here counts words.
+ELSEWHERE = {"arabic": "ar", "bulgarian": "bg", "croatian": "hr", "czech": "cs", "danish": "da", "dutch": "nl", "estonian": "et",
+             "finnish": "fi", "french": "fr", "german": "de", "greek": "el", "hebrew": "he", "hungarian": "hu", "indonesian": "id",
+             "italian": "it", "korean": "ko", "latvian": "lv", "lithuanian": "lt", "maltese": "mt", "norwegian": "no", "polish": "pl",
+             "portuguese": "pt", "romanian": "ro", "russian": "ru", "slovak": "sk", "slovenian": "sl", "spanish": "es", "swedish": "sv",
+             "tagalog": "tl", "turkish": "tr", "ukrainian": "uk", "vietnamese": "vi"}
+LANGUAGE_CODES |= ELSEWHERE
+USUAL = ["hindi", "telugu", "english"]  # what is taken to be spoken unless a language of ELSEWHERE is heard
+SURE = 0.5  # average likelihood at which such a language is believed
 
 
 def clock(t: float) -> str:
@@ -58,23 +71,51 @@ def marked(words: list[dict]) -> str:
     return " ".join(out)
 
 
-def render_markdown(words: list[dict], names: dict[int, str], title: str, receipt: dict, second: list[dict]) -> str:
+def with_sounds(words: list[dict], found: list[dict], near: float = 2.0) -> list[dict]:
+    """The words with each sound that is not speech in its place, as an item that reads '[laughs]' (or '[music, 40 s]'
+    when it is long). It goes to the 'speaker' it came with (whose voice the speaker model hears in it), stays inside
+    the turn of one who speaks within `near` seconds on both sides of it, and is else nobody's."""
+    out, i = [], 0
+    for sound in found:
+        while i < len(words) and words[i]["start"] < sound["start"]:
+            out.append(words[i])
+            i += 1
+        before = words[i - 1].get("speaker") if i and sound["start"] - words[i - 1]["end"] <= near else None
+        after = words[i].get("speaker") if i < len(words) and words[i]["start"] - sound["start"] <= near else None
+        voice = sound.get("speaker")
+        length = sound["end"] - sound["start"]
+        out.append({"text": f"[{sound['sound']}, {length:.0f} s]" if length >= LONG_SOUND else f"[{sound['sound']}]", "start": sound["start"],
+                    "end": min(sound["end"], sound["start"] + 2.0), "support": 1, "speaker": before if voice is None and before == after else voice, "sound": True})
+    return out + words[i:]
+
+
+def render_markdown(words: list[dict], names: dict[int, str], title: str, receipt: dict, second: list[dict], moods: list[dict] = ()) -> str:
     """Speaker turns with times. A word no other decode heard is wrapped in ⟨ ⟩: treat it as a guess.
-    `second`: the second engines with their words on the transcript's own timeline."""
+    `second`: the second engines with their words on the transcript's own timeline. `moods`: feelings.judged()."""
+    talk = any("sound" not in w for w in words)
     lines = [f"# {title}", "",
-             f"{receipt['confirmed_share']:.0%} of the words were heard by a second decode or by the second engine. "
-             "⟨word⟩ marks one that was not; ⟨word | other⟩ also gives what another decode heard in its place. "
-             "Stretches where the decodes still disagree are listed at the end.", ""]
+             (f"{receipt['confirmed_share']:.0%} of the words were heard by a second decode or by the second engine. "
+              "⟨word⟩ marks one that was not; ⟨word | other⟩ also gives what another decode heard in its place. "
+              "Stretches where the decodes still disagree are listed at the end." if talk else "No talk was found.")
+             + (" (sounds happy) and the like are guesses from the voice alone, often wrong." if moods else "")
+             + (" [laughs] and the like are sounds a model heard at that moment: about one in five is wrong, and quiet ones are missed." if any("sound" in w for w in words) else ""), ""]
+    if receipt["left_out"]:
+        lines += ["**Not in this transcript:** " + "; ".join(receipt["left_out"]) + ".", ""]
+    if not talk and not receipt["not_settled"] and any(engine["words"] for engine in second):
+        lines += ["What single engines made of it, most likely wrong: " + " / ".join(f"⟨{' '.join(w['text'] for w in engine['words'])}⟩" for engine in second if engine["words"]), ""]
     for turn in speakers.turns(words):
         who = names.get(turn["speaker"], f"Speaker {turn['speaker']}" if turn["speaker"] is not None else "Unknown")
-        lines += [f"**[{clock(turn['start'])}] {who}:** {marked(turn['words'])}", ""]
+        only_sound = turn["speaker"] is None and all("sound" in w for w in turn["words"])
+        mood = None if only_sound else feelings.feeling(moods, turn["start"], turn["end"])
+        said = marked(turn["words"])
+        lines += [f"**[{clock(turn['start'])}]** {said}" if only_sound else f"**[{clock(turn['start'])}] {who}{f' (sounds {mood})' if mood else ''}:** {said}", ""]
     if receipt["not_settled"]:
         lines += ["## Check these by ear", "",
                   "These stretches still come out differently every time they are decoded. "
                   f"Below each: what the second engine ({receipt['second_engine']}) heard there.", ""]
         for span in receipt["not_settled"]:
             a, b = (seconds(x) for x in span.split("-"))
-            there = [w for w in words if a <= w["start"] < b]
+            there = [w for w in words if a <= w["start"] < b and "sound" not in w]
             heard = max(([w for w in engine["words"] if a <= w["start"] < b] for engine in second), key=lambda ws: pipeline.shared(ws, there))
             heard = " ".join(w["text"] for w in heard) or "(nothing)"
             lines += [f"- **{span}** second engine: {heard}", ""]
@@ -94,6 +135,32 @@ def render_srt(words: list[dict], names: dict[int, str]) -> str:
             line = " ".join(w["text"] for w in chunk)
             cues.append(f"{n}\n{stamp(chunk[0]['start'])} --> {stamp(chunk[-1]['end'])}\n{who + ': ' if who else ''}{line}\n")
     return "\n".join(cues)
+
+
+def talk_windows(activity: np.ndarray | None, stride: float, duration: float, count: int = 6, length: float = 30.0) -> list[tuple[float, float]]:
+    """`count` stretches of `length` seconds spread over the recording, each where most is said."""
+    if duration <= count * length:
+        return [(float(a), min(duration, float(a) + length)) for a in np.arange(0.0, max(duration - 1.0, 1.0), length)]
+    out = []
+    for k in range(count):
+        grid = np.arange(k * duration / count, (k + 1) * duration / count - length + 0.1, 10.0)
+        a = float(max(grid, key=lambda t: pipeline.speech_seconds(activity, stride, t, t + length)))
+        out.append((a, a + length))
+    return out
+
+
+def recognised(shares: dict[str, float]) -> list[str]:
+    """The languages to transcribe, from how likely each is: the usual three, or one from elsewhere and English."""
+    top = max(shares, key=shares.get, default="")
+    named = [name for name, code in ELSEWHERE.items() if code == top and shares[top] >= SURE]
+    return [*named, "english"] if named else USUAL
+
+
+def unexpected(shares: dict[str, float]) -> str | None:
+    """The code of a clearly heard language that recognised() does not act on."""
+    top = max(shares, key=shares.get, default="")
+    known = {LANGUAGE_CODES[name] for name in [*USUAL, *ELSEWHERE]}
+    return top if top and top not in known and shares[top] >= SURE else None
 
 
 def sample_windows(words: list[dict], duration: float, count: int = 4, length: float = 45.0) -> list[tuple[float, float]]:
@@ -158,7 +225,7 @@ def claim(work: Path, src: Path, languages: list[str], terms: list[str]) -> dict
         if (was["languages"], was["terms"]) == (languages, terms):
             now["seconds"] = was["seconds"]
         else:
-            for stale in [*work.glob("decode_*.json"), work / "second_engine.json", work / "sravaani.json", work / "bodhan.json", work / "english.json"]:
+            for stale in [*work.glob("decode_*.json"), work / "second_engine.json", work / "sravaani.json", *work.glob("bodhan*.json"), work / "english.json"]:
                 stale.unlink(missing_ok=True)
             print("languages or terms changed since the last run: decoding again (audio and speakers are kept)")
     elif work.exists() and any(work.iterdir()):
@@ -169,18 +236,20 @@ def claim(work: Path, src: Path, languages: list[str], terms: list[str]) -> dict
 
 
 def transcribe(args) -> Path:
-    """Audio in, transcript out. Two decodes of the whole file and one by a second engine, a third decode wherever
-    those two differ on a word, then more decodes only of the stretches that still do not confirm each other, until
+    """Audio in, transcript out. The helper engines first, each in a process that ends before the main model loads; then
+    two decodes of the whole file, then more decodes only of the stretches that still do not confirm each other, until
     they do or a stretch has had MAX_DECODES. Every step is cached in work/, so a re-run (to name speakers, say)
     decodes nothing again."""
     src = Path(args.file).expanduser()
     out = Path(args.out).expanduser() if args.out else src.parent / f"{src.stem}.mixscribe"
     work = out / "work"
-    languages = [x.strip().lower() for x in args.languages.split(",") if x.strip()]
-    terms = [x.strip() for x in args.terms.split(",") if x.strip()] if args.terms else []
+    was = json.loads((work / "run.json").read_text()) if (work / "run.json").exists() else {}
+    asked = args.languages.split(",") if args.languages else was.get("languages", ["auto"])  # naming speakers later keeps the languages and terms
+    languages = [x.strip().lower() for x in asked if x.strip()]
+    terms = [x.strip() for x in args.terms.split(",") if x.strip()] if args.terms is not None else was.get("terms", [])
     if not src.is_file():
         sys.exit(f"no such file: {src}")
-    if not languages or set(languages) - set(LANGUAGE_CODES):
+    if languages != ["auto"] and (not languages or set(languages) - set(LANGUAGE_CODES)):
         sys.exit(f"--languages takes any of: {', '.join(LANGUAGE_CODES)} (got: {args.languages})")
     try:
         names = {int(k): v for k, v in (pair.split("=") for pair in args.names.split(","))} if args.names else {}
@@ -218,8 +287,20 @@ def transcribe(args) -> Path:
     activity = (diar["probs"] > 0.5).any(1) if diar else None
     stride = diar["stride"] if diar else 0.01
 
+    left_out = []  # what the reader of the transcript has to know is missing from it
+    if languages == ["auto"]:
+        cache = work / "language.json"
+        if not cache.exists():
+            cache.write_text(json.dumps(language_shares(wavs["raw"], talk_windows(activity, stride, duration))))
+        languages = recognised(json.loads(cache.read_text()))
+        print(f"languages: {', '.join(languages)}", flush=True)
+        if other := unexpected(json.loads(cache.read_text())):
+            print(f"this sounds like {other}, which is not found by itself: the transcript may be wrong. "
+                  f"--languages takes any of: {', '.join(LANGUAGE_CODES)}", flush=True)
+            left_out.append(f"what is said in {other}: it was heard but not asked for, and the text may be wrong there (run again with --languages {other})")
+
     prompt, cuts = prompt_for(languages, terms), pipeline.block_cuts(duration, activity, stride)
-    state = {"engine": None, "primers": [], "native": any(lang != "english" for lang in languages)}
+    state = {"engine": None, "primers": [], "native": any(lang in WRITTEN_IN for lang in languages)}
     passes, memo = {}, {}
 
     def decode(name, variant, first, **more):
@@ -237,35 +318,73 @@ def transcribe(args) -> Path:
         decode(f"{variant}@{first:.0f}", variant, first, primer_first=n % 2 == 1)
 
     indic = {lang: WRITTEN_IN[lang] for lang in languages if lang in WRITTEN_IN}
-    native_cache, bodhan_cache = work / "sravaani.json", work / "bodhan.json"
+    native_cache = work / "sravaani.json"
     # by language, not script: Marathi shares Hindi's script, and Bodhan's Hindi decoder is not a Marathi one
     bodhan_codes = [LANGUAGE_CODES[lang] for lang in languages if LANGUAGE_CODES.get(lang) in bodhan.BODHAN_WRITES]
 
     def opinion():
-        heard = denoise.denoised(wavs["raw"], work / "dn.wav") if noisy else wavs["raw"]
+        nonlocal noisy, plans
+        heard = wavs["raw"]
+        if noisy:
+            try:
+                heard = denoise.denoised(heard, work / "dn.wav")
+            except RuntimeError as failed:
+                print(f"noise filter left out: {failed}", flush=True)
+                left_out.append("the noise filter (its model could not run)")
+                noisy, plans = False, pipeline.PASS_PLANS
         if native_cache.exists():
             return json.loads(native_cache.read_text())
-        return native_opinion(heard, indic) if indic else []
+        if not indic:
+            return []
+        try:
+            said = native_opinion(heard, indic)
+        except RuntimeError as failed:
+            print(f"SraVaani left out: {failed}", flush=True)
+            left_out.append("SraVaani, which times the words of Hindi and Telugu, could not run")
+            return []
+        native_cache.write_text(json.dumps(said, ensure_ascii=False))
+        for stale in work.glob("decode_*.json"):  # made in a run where SraVaani failed: their lead-ins lacked its words
+            stale.unlink()
+        return said
 
-    def untimed():
-        if bodhan_cache.exists():
-            return json.loads(bodhan_cache.read_text())
+    def untimed(runs):
+        cache = work / ("bodhan_by_language.json" if runs else "bodhan.json")
+        if cache.exists():
+            return json.loads(cache.read_text())
         if not bodhan_codes:
             return []
         try:
-            return bodhan.words(wavs["raw"], bodhan_codes, bodhan_cache)
+            return bodhan.words(wavs["raw"], bodhan_codes, cache, runs)
         except RuntimeError as failed:
             print(f"Bodhan left out: {failed}", flush=True)
+            left_out.append("Bodhan, the best writer of Hindi and Telugu, could not run")
             return []
 
-    with concurrent.futures.ThreadPoolExecutor(2) as pool:  # beside the first decode, which keeps the GPU busy
-        native, written_by_bodhan = pool.submit(opinion), pool.submit(untimed)
-        full(0)
-        native, written_by_bodhan = native.result(), written_by_bodhan.result()
+    def not_words():
+        cache = work / "sounds.json"
+        try:
+            return json.loads(cache.read_text()) if cache.exists() else sounds.heard(wavs["raw"], cache)
+        except RuntimeError as failed:
+            print(f"sounds left out: {failed}", flush=True)
+            left_out.append("sounds that are not words (their model could not run)")
+            return []
+
+    try:
+        bodhan.python()  # two of the helpers live in this environment: made once, before they start together
+    except RuntimeError as failed:
+        print(f"Bodhan and the sounds need it: {failed}", flush=True)
+
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:  # all have left memory before the main engine (20 GB) loads
+        found = pool.submit(not_words)
+        alone = pool.submit(untimed, []) if len(bodhan_codes) == 1 else None
+        native = opinion()
+        # Bodhan takes one language per window: it is told where SraVaani heard the talk change between the two it writes
+        runs = script_runs(native) if len(bodhan_codes) > 1 else []
+        runs = runs if len({code for _, code in runs}) > 1 and all(code in bodhan_codes for _, code in runs) else []
+        written_by_bodhan, found = alone.result() if alone else untimed(runs), found.result()
+    full(0)
     if noisy:
         samples["dn"] = audio.load(work / "dn.wav")
-    if indic and not native_cache.exists():
-        native_cache.write_text(json.dumps(native, ensure_ascii=False))
     first = passes[next(iter(passes))]["words"]
     share = lambda words: sum(script_of(w["text"]) in INDIC_SCRIPTS for w in words) / max(len(words), 1)
     # A first decode with next to no Indic script is English talk, or Indic talk the engine wrote in Latin letters, which
@@ -280,16 +399,21 @@ def transcribe(args) -> Path:
               "later decodes start from its lines", flush=True)
     full(1)
 
-    cache = work / "second_engine.json"
-    second = json.loads(cache.read_text()) if cache.exists() else None
-    if not isinstance(second, dict):  # also redoes a cache written before the engine was picked by agreement
-        second = second_engines(languages, wavs["raw"], first, duration)
-        cache.write_text(json.dumps(second, ensure_ascii=False))
-    for n, engine in enumerate(second["engines"]):
-        passes["second engine" + (f" {n + 1}" if n else "")] = {"words": engine["words"], "spans": [[0.0, duration]], "witness": True}
+    if written_by_bodhan and native and not written and share(native) < ENGLISH_TALK:  # without SraVaani's words nobody can tell
+        print("English talk: Bodhan, which would write it in Indian letters, is left out", flush=True)
+        written_by_bodhan = []
+    cuts = pipeline.switch_borders(cuts, written_by_bodhan)
+    if not written_by_bodhan or len(bodhan_codes) < len(indic):  # Tamil beside Hindi, say: Bodhan writes only the Hindi
+        cache = work / "second_engine.json"
+        second = json.loads(cache.read_text()) if cache.exists() else None
+        if not isinstance(second, dict):  # also redoes a cache written before the engine was picked by agreement
+            second = second_engines(languages, wavs["raw"], first, duration)
+            cache.write_text(json.dumps(second, ensure_ascii=False))
+        for n, engine in enumerate(second["engines"]):
+            passes["whisper" + (f" {n + 1}" if n else "")] = {"words": engine["words"], "spans": [[0.0, duration]], "witness": True}
     if native:
         passes["sravaani"] = {"words": native, "spans": [[0.0, duration]], "witness": True, "writes": SRAVAANI_WRITES}
-    if written_by_bodhan:
+    if written_by_bodhan:  # beside it the Whispers changed nothing (tuning recordings, 22 Dec 2026: Telugu WER +0.1, Hindi 0.0 without them)
         passes["bodhan"] = {"words": written_by_bodhan, "spans": [[0.0, duration]], "witness": True, "untimed": True,
                             "writes": bodhan.BODHAN_WRITES}
 
@@ -326,29 +450,41 @@ def transcribe(args) -> Path:
             cache.write_text(json.dumps(rows, ensure_ascii=False))
         english = json.loads(cache.read_text())
 
+    state["engine"] = None  # the main model has done its work: its memory is free for the next one
+    mx.clear_cache()
+    try:
+        moods = feelings.judged(wavs["raw"], feelings.pieces(speakers.turns(words)), work / "feelings.json")
+    except RuntimeError as failed:
+        print(f"feelings left out: {failed}", flush=True)
+        left_out.append("how the speakers sound (its model could not run)")
+        moods = []
+
     # the second engines on the transcript's own timeline: what they heard in a stretch is looked up by its times
-    second = [{"engine": e["engine"], "language": e["language"], "words": timed["second engine" + (f" {n + 1}" if n else "")]["words"]}
-              for n, e in enumerate(second["engines"])]
+    second = [{"engine": name, "words": timed[name]["words"]} for name, p in passes.items() if p.get("witness")]
     voted = [b["agreement"] for b in blocks if b["voters"] >= 2 and b["speech"] >= 3]  # a silent block agrees with everything
     run["seconds"] += round(time.time() - t0)
     (work / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1))
     receipt = {
         "file": src.name, "seconds": duration, "levels": levels, "denoised": noisy, "bodhan": bool(written_by_bodhan), "languages": languages, "terms": terms, "decodes": list(passes),
-        "second_engine": ", ".join(e["engine"].split("/")[-1] for e in second), "words": len(words), "words_by_script": dict(collections.Counter(script_of(w["text"]) for w in words)),
+        "second_engine": ", ".join(e["engine"] for e in second), "words": len(words), "words_by_script": dict(collections.Counter(script_of(w["text"]) for w in words)),
         "mean_agreement": round(float(np.mean(voted)), 3) if voted else None,
         "confirmed_share": round(sum(1 for w in words if w["support"]) / max(len(words), 1), 3),
         "coverage": pipeline.coverage(words, activity, stride),
-        "speech_but_few_words": [f"{clock(a)}-{clock(b)}" for a, b in pipeline.thin(blocks)],
+        "speech_but_few_words": [f"{clock(a)}-{clock(b)}" for a, b in sorted(pipeline.thin(blocks) + pipeline.holes(words, activity, stride))],
         "most_decodes": max(b["voters"] for b in blocks) if blocks else 0,
         "not_settled": [f"{clock(a)}-{clock(b)}" for a, b in todo],
         "second_readings": sum(1 for w in words if "other" in w),
+        "sounds": dict(collections.Counter(s["sound"] for s in found)), "left_out": left_out,
         "numbers_to_check": [{"at": clock(w["start"]), "text": w["text"], "confirmed_by": w["support"]} for w in pipeline.numbers(words)],
         "wall_seconds": run["seconds"],
     }
+    if diar:
+        found = [{**s, "speaker": speakers.voice_at(diar, s["start"], s["end"]) if s["sound"] in sounds.PERSON else None} for s in found]
     out.mkdir(parents=True, exist_ok=True)
-    (out / "transcript.json").write_text(json.dumps({"receipt": receipt, "blocks": blocks, "words": words, "second": second, "english": english}, ensure_ascii=False, indent=1))
-    (out / "transcript.md").write_text(render_markdown(words, names, src.stem, receipt, second))
-    (out / "transcript.srt").write_text(render_srt(words, names))
+    (out / "transcript.json").write_text(json.dumps({"receipt": receipt, "blocks": blocks, "words": words, "sounds": found, "feelings": moods, "second": second, "english": english}, ensure_ascii=False, indent=1))
+    shown = with_sounds(words, found)
+    (out / "transcript.md").write_text(render_markdown(shown, names, src.stem, receipt, second, moods))
+    (out / "transcript.srt").write_text(render_srt(shown, names))
     if english:
         (out / "english.md").write_text(f"# {src.stem}: machine translation, not checked\n\n" + "\n\n".join(f"**[{clock(r['start'])}]** {r['text']}" for r in english))
     print(json.dumps({k: receipt[k] for k in ("words", "confirmed_share", "mean_agreement", "coverage", "speech_but_few_words", "not_settled", "wall_seconds")}))
@@ -398,7 +534,7 @@ def focus(args) -> Path:
         reads[f"{variant}, {start - a:.0f} s of talk before"] = got
     timed = {name: [w for w in read["words"] if start <= w["start"] < end] for name, read in pipeline.retime(reads).items()}
     words, _ = pipeline.consensus({name: {"words": said, "spans": [[start, end]]} for name, said in timed.items()}, [start, end])
-    second = doc.get("second") or json.loads((out / "work" / "second_engine.json").read_text())["engines"]
+    second = doc["second"] if "second" in doc else json.loads((out / "work" / "second_engine.json").read_text())["engines"]
     lines = [f"# {clock(start)} to {clock(end)}: {len(reads)} more decodes", "",
              "The decode that agrees most with the others. The number after a word is how many of the other decodes have it.", "",
              " ".join(f"{w['text']}[{w['support']}]" for w in words), "",
@@ -417,7 +553,7 @@ def main() -> None:
     t = sub.add_parser("transcribe", help="transcribe one recording (the default: `mixscribe call.m4a`)")
     t.add_argument("file")
     t.add_argument("--out", help="output folder (default: <file>.mixscribe next to the recording)")
-    t.add_argument("--languages", default="hindi,telugu,english", help="languages that may be spoken, comma separated (default: hindi,telugu,english, which covers any mix of the three)")
+    t.add_argument("--languages", help="languages that may be spoken, comma separated (default: any mix of hindi, telugu and english, or another language when that is what is heard)")
     t.add_argument("--terms", help="names and jargon to bias toward, comma separated")
     t.add_argument("--names", help='speaker names once you know them, e.g. "0=Asha,1=Me"; re-running is instant')
     t.add_argument("--english", action="store_true", help="also write a machine English translation")
@@ -440,7 +576,7 @@ def main() -> None:
         if type(error).__name__ != "LocalEntryNotFoundError" and "LocalEntryNotFoundError" not in str(error):
             raise
         sys.exit("A model this needs is not on this Mac yet. Run once with HF_HUB_OFFLINE=0 in front of the command to "
-                 "download it from Hugging Face (speech model 22 GB, second engines 3 GB and 2 GB, SraVaani 1 GB, speaker model under 1 GB).")
+                 "download it from Hugging Face (about 38 GB; see Install in README.md).")
 
 
 if __name__ == "__main__":

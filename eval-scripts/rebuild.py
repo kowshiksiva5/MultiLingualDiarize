@@ -23,6 +23,16 @@ doc = json.load(open(out + '/transcript.json'))
 names = args[args.index('--decodes') + 1].split(',') if '--decodes' in args else doc['receipt']['decodes']
 d = np.load(work + '/speakers.npz'); stride = float(d['stride']); probs = d['probs']; activity = (probs > 0.5).any(1)
 duration = doc['receipt']['seconds']
+def rejoined(decode):
+    """A saved decode as run_pass joins its windows now: what a window says again at a joint stands once."""
+    kept = []
+    for k, (a, b) in enumerate(decode['spans']):
+        part = [w for w in decode['words'] if (not k or w['start'] >= a) and (k == len(decode['spans']) - 1 or w['start'] < b)]
+        if kept and (again := pipeline.resaid(kept, part)):
+            kept = kept[:again[0]]
+        kept += part
+    return {**decode, 'words': kept}
+
 passes = {}
 for name in names:
     if name == 'sravaani':
@@ -31,17 +41,21 @@ for name in names:
         passes[name] = {'words': json.load(open(native)), 'spans': [[0.0, duration]], 'witness': True, 'writes': writes}
     elif name == 'bodhan':
         continue
-    elif name.startswith('second engine'):
+    elif name.startswith(('second engine', 'whisper')):  # its name before and since 22 Dec 2026
         second = json.load(open(work + '/second_engine.json'))
-        second = second['engines'][int(name[14:] or 1) - 1]['words'] if isinstance(second, dict) else second
+        second = second['engines'][int(name.removeprefix('second engine').removeprefix('whisper') or 1) - 1]['words'] if isinstance(second, dict) else second
         passes[name] = {'words': [w for w in second if w['text'].strip(' .,?!').lower() != 'nan'], 'spans': [[0.0, duration]], 'witness': True}
     else:
         passes[name] = json.load(open(f'{work}/decode_{name}.json'))
+        if hasattr(pipeline, 'resaid'):  # not in the versions before 22 Dec 2026, 16:15
+            passes[name] = rejoined(passes[name])
 if '--bodhan' in args:
     said = json.load(open(args[args.index('--bodhan') + 1]))
     passes['bodhan'] = {'words': said['words'] if isinstance(said, dict) else said, 'spans': [[0.0, duration]], 'witness': True,
                         'untimed': True, 'writes': tuple(args[args.index('--bodhan-writes') + 1].split(',')) if '--bodhan-writes' in args else BODHAN_WRITES}
 cuts = pipeline.block_cuts(duration, activity, stride)
+if 'bodhan' in passes and hasattr(pipeline, 'switch_borders'):  # not in the versions before 23 Dec 2026
+    cuts = pipeline.switch_borders(cuts, passes['bodhan']['words'])
 t0 = time.time()
 words, rows = pipeline.consensus(pipeline.retime(passes), cuts, activity, stride)
 took = time.time() - t0

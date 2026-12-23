@@ -36,11 +36,12 @@ TOKENS_PER_SECOND = 12  # generous: clean Hinglish runs near 5; a decode that ne
 # instead of 19.1 with the same words. Its retries at higher temperatures sample at random, so two runs differed
 # on half their words; a fixed seed makes each run repeat the last.
 WITNESS_CACHE_BYTES = 2_000_000_000
+MAIN_CACHE_BYTES = 1_000_000_000  # the same for the main engine: its loading alone left 15 GB of freed buffers behind
 WITNESS_SEED = 0
 
 
 def prompt_for(languages: list[str], terms: list[str] | None = None) -> str:
-    indic = [f"{lang.title()} in {SCRIPTS[lang]}" for lang in languages if lang != "english"]
+    indic = [f"{lang.title()} in {SCRIPTS[lang]}" for lang in languages if lang in SCRIPTS]
     if indic:
         prompt = ("Transcribe verbatim in the original languages. Preserve hesitations and false starts. "
                   f"Write {', '.join(indic)} and English in Latin script. Return only the transcript.")
@@ -79,8 +80,12 @@ def reread_tail(ids: list[int], size: int = 30) -> int:
 
 class Nemotron:
     def __init__(self, model_id: str = NEMOTRON):
+        import mlx.core as mx
         from mlx_audio.stt import load
+        mx.set_cache_limit(MAIN_CACHE_BYTES)
         self.model = load(model_id, strict=True)
+        self.model.llm.mtp = None  # 1.3 GB that only mlx-audio's speculative decoding reads; _decode does not use it
+        mx.clear_cache()
 
     def transcribe(self, clip: np.ndarray, prompt: str, offset: float = 0.0, timestamps: bool = True,
                    lead_text: str = "", lead_seconds: float = 0.0) -> dict:
@@ -136,8 +141,11 @@ class Nemotron:
             segments = None
             if timestamps:
                 states, probabilities, duration = prepared[2]
-                segments = align_words(text, m._alignment_tokenizer, m.ctc_timestamp, states,
-                                       np.array(probabilities[0].astype(mx.float32)), duration, m.config.pe_encoder_config,
+                # The answer names no speakers, so mlx-audio would fit all of it into the talk of the one speaker it
+                # matches best: words landed up to a minute off (58 of 141 inside their clip; 134 of 142 with everyone's
+                # talk) and with five speakers it refused good transcripts whole.
+                anyone = np.array(probabilities[0].astype(mx.float32)).max(axis=1, keepdims=True)
+                segments = align_words(text, m._alignment_tokenizer, m.ctc_timestamp, states, anyone, duration, m.config.pe_encoder_config,
                                        special_tokens=m._tokenizer.all_special_tokens,
                                        speaker_frame_seconds=m.config.processor_config.hop_length / m.sample_rate)
         return text, segments, stopped
@@ -180,6 +188,27 @@ def second_opinion(model_id: str, language: str, wav: Path, windows: list[tuple[
     if done.returncode:
         raise RuntimeError(f"second engine {model_id} stopped (exit {done.returncode}): {done.stderr.strip()[-600:]}")
     return json.loads(done.stdout.splitlines()[-1])
+
+
+def language_shares(wav: Path, windows: list[tuple[float, float]]) -> dict[str, float]:
+    """How likely plain Whisper finds each language ({'es': 0.97, ...}), averaged over windows of at most 30 s, from a
+    process of its own."""
+    done = subprocess.run([sys.executable, "-m", "mixscribe.engines", "languages", str(wav), json.dumps(windows)], capture_output=True, text=True)
+    if done.returncode:
+        raise RuntimeError(f"language check stopped (exit {done.returncode}): {done.stderr.strip()[-600:]}")
+    return json.loads(done.stdout.splitlines()[-1])
+
+
+def _language_shares(audio: np.ndarray, windows: list[tuple[float, float]]) -> dict[str, float]:
+    import mlx.core as mx
+    from mlx_whisper.audio import N_FRAMES, N_SAMPLES, log_mel_spectrogram, pad_or_trim
+    from mlx_whisper.load_models import load_model
+    model, total = load_model(WHISPER, dtype=mx.float16), {}
+    for a, b in windows:
+        mel = log_mel_spectrogram(audio[int(a * SR):int(b * SR)], n_mels=model.dims.n_mels, padding=N_SAMPLES)
+        for code, share in model.detect_language(pad_or_trim(mel, N_FRAMES, axis=-2).astype(mx.float16))[1].items():
+            total[code] = total.get(code, 0.0) + share / len(windows)
+    return {code: round(share, 3) for code, share in sorted(total.items(), key=lambda x: -x[1])[:8]}
 
 
 def _sravaani_decode(model, enc, frames: int, bias_at) -> tuple[list[int], list[int]]:
@@ -268,6 +297,9 @@ if __name__ == "__main__":  # python -m mixscribe.engines <model> <language> <wa
     import mlx.core as mx
     mx.set_cache_limit(WITNESS_CACHE_BYTES)
     mx.random.seed(WITNESS_SEED)
+    if sys.argv[1] == "languages":  # python -m mixscribe.engines languages <wav> <[[start, end], ...]>
+        print(json.dumps(_language_shares(load(Path(sys.argv[2])), json.loads(sys.argv[3]))))
+        sys.exit()
     engine, sound = Whisper(sys.argv[1]), load(Path(sys.argv[3]))
     print(json.dumps([engine.transcribe(sound[int(a * SR):int(b * SR)], sys.argv[2], offset=a, quick=sys.argv[5] == "1")["words"]
                       for a, b in json.loads(sys.argv[4])], ensure_ascii=False))

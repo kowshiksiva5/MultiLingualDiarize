@@ -174,7 +174,7 @@ def holm(pvalues: dict, alpha: float = 0.05) -> dict:
 
 
 def judge(base_name: str, new_name: str, which: str, tune_base: str, tune_new: str, memory_run: str | None = None) -> dict:
-    """The held-out verdict fixed before any held-out result (HANDOFF, 19 Dec): per language, recording-level paired
+    """The held-out verdict fixed before any held-out result (19 Dec): per language, recording-level paired
     bootstrap of new minus base. Non-inferior when the upper bound is within MARGINS on the strict tier. Superiority
     only where the tuning-set power gate allows (MDE <= 2) and Holm over those claims holds. Gates compare unrounded
     values. `memory_run`: the run whose whole-tree peaks count (default mem-<new>), for a memory fix made after the

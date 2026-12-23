@@ -136,7 +136,7 @@ def skeleton(word: str) -> str:
     s = romanise(norm(re.sub(r"(?<=\d)[.,](?=\d)", lambda mark: "point" if mark.group() == "." else "", word)))
     for a, b in _SKELETON_SUBS:
         s = s.replace(a, b)
-    s = re.sub(r"[^a-z0-9]", "", s)
+    s = "".join(c for c in unicodedata.normalize("NFKD", s) if c.isalnum())  # other alphabets keep their letters, without accents
     head, rest = s[:1], re.sub(r"[aeiouy]", "", s[1:])
     return re.sub(r"([a-z])\1+", r"\1", head + rest)
 

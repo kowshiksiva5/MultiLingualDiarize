@@ -131,7 +131,7 @@ Telugu 39.6 -> 51.1, CER 8.8 -> 11.6 (fails); noisy: Hindi 18.9 -> 14.0, Telugu 
 0.8: Telugu strict / roman CER 40.28 / 34.77 vs 40.26 / 34.88, Hindi identical. The share only matters on the
 6-second Hindi/Telugu alternation of the CS-FLEURS file; real recordings route the same either way.
 
-## Noise filter (19 Dec, his rule "We need to filter noise also"; tuning file T1, configurations past the cap of 12, all listed)
+## Noise filter (19 Dec; tuning file T1, configurations past the cap of 12, all listed)
 
 Candidates: MossFormer2 SE 48K (ClearerVoice, Apache-2.0; MLX port starkdmi/mossformer_se_mlx 20146bf, weights ccd0ded)
 and DeepFilterNet3 (MIT/Apache, pip deepfilternet 0.5.6, own venv). Both take 25 min in ~45 s; speech over the noise floor
@@ -152,7 +152,7 @@ Taken: D7 (only setup better than D0 on all six), and only when speech is under 
 (audio.NOISY_DB): the copy cost words on clean audio (D1, D2). Decodes 1-2 stay on plain audio (D3 lost: Nemotron
 handles noise itself; enhancer artifacts cost more). Inside-clip share 95.4 vs 96.9 (bar 90).
 Gate on real speech: DiarBench tuning recordings 12.6-62.8 dB (median 28.6); 5 of 43 under 20 (hindi_054, 055, 058,
-059, 062); the company recording that gives the room tone: 11.8.
+059, 062); the private recording that gives the room tone: 11.8.
 T2-9 (19 Dec, DiarBench tuning, the 5 recordings under 20 dB): D7 setup (fresh SraVaani and decode 3 on the copy,
 c64af0e caches for decodes 1-2) vs 494acfb-sim. Strict / roman CER: hindi_054 35.3 / 33.6 -> 33.5 / 31.8, hindi_055
 41.5 / 37.6 -> 40.6 / 36.6, hindi_058 39.0 / 36.2 -> 39.1 / 36.6, hindi_059 49.7 / 46.3 -> 49.7 / 46.4, hindi_062
@@ -180,7 +180,7 @@ strict / roman Hindi CER 45.6 / 16.1 vs baseline 60.7 / 17.8. The noise filter i
 494acfb on these fresh clips (Hindi gap to baseline 3.1 -> 1.8). Peak 35.0-35.2 GB. Same cause as H1: SraVaani writes
 470 of 1,534 words in Hindi clips (78 in Telugu letters) through blocks that hold a Hindi and a Telugu clip.
 
-## New engines on DiarBench tuning (20 Dec, his "Pause, test first"; T2-10 to T2-12 use the last of the 12, T2-12b is past the cap)
+## New engines on DiarBench tuning (20 Dec; T2-10 to T2-12 use the last of the 12, T2-12b is past the cap)
 
 Held-out H2 for fadec02 paused at 4/139 first. Scores: strict / roman CER, per-recording pooled (diarbench_run.py score).
 Comparison point: fadec02-tune (the frozen candidate on T2) Telugu 40.27 / 34.76, Hindi 39.31 / 34.79.
@@ -208,7 +208,7 @@ Telugu WER 22.9 / 13.4 / 37.4, noisy 27.2 / 18.2 / 41.1, regression PASS against
 simulation unchanged (Telugu strict CER 38.97, Hindi 34.66): its recordings hold one Indic language each.
 Speed 1b9434b clean 1579 s vs baseline 1702 s (0.93x); peak 35.2 / 35.4 GB. Fresh runs of 8bc5adb then H2: chain.sh.
 
-## Light profile (21 Dec, his rule "best that can do less RAM and CPU"; T2 configurations past the cap, all listed)
+## Light profile (21 Dec; T2 configurations past the cap, all listed)
 
 From cached engine outputs only (scratch light/sim_light.py; c64af0e / 494acfb-dn20 work folders + bodhan-w30), no model run.
 Strict CER / WER, roman CER / WER, diarbench_run.py score.
@@ -219,9 +219,9 @@ Strict CER / WER, roman CER / WER, diarbench_run.py score.
 | T2-13 | light-sb: SraVaani timed text (writes te) + Bodhan untimed writer (te,hi); no Nemotron, no Whisper | 38.60 / 55.04 | 31.98 / 53.90 | 34.58 / 36.32 | 31.48 / 35.80 |
 | T2-14 | light-sbw: T2-13 + the cached Whisper second engine as witness and clock | 40.58 / 56.84 | 34.54 / 55.82 | 34.58 / 36.32 | 31.48 / 35.79 |
 
-T2-13 is taken to the held-out look (rule in HANDOFF, fixed first). T2-14 is out: Whisper's clock hurts Telugu.
+T2-13 is taken to the held-out look (rule fixed first). T2-14 is out: Whisper's clock hurts Telugu.
 
-### Light profile on held-out H2 (21 Dec ~19:55; rule fixed first in HANDOFF c8e8975; second use of H2)
+### Light profile on held-out H2 (21 Dec ~19:55; rule fixed first; second use of H2)
 
 light-sb simulated from the 8bc5adb H2 runs' work/sravaani.json + work/bodhan.json (139 samples, 42 + 42 recordings) vs
 8bc5adb itself, recording-level paired bootstrap, light minus full (scratch light/judge-light-h2.json):
@@ -247,3 +247,564 @@ Verdict by the fixed rule: light-sb is NOT accepted as a drop-in replacement (Hi
 
 Reading: without the 35 GB model Telugu is clearly better and clean Hindi the same; noisy Hindi is worse (T1 noisy Hindi
 WER 21.5 vs 18.2, over the 20.0 bar). The 35 GB model earns its memory on noisy Hindi only.
+
+## Three more open models on DiarBench tuning (22 Dec; T2 configurations past the cap of 12, all listed)
+
+Protocol, fixed before any score (22 Dec 09:10): each engine ALONE through `engines_eval.py diarbench
+<engine> <name> tune --window 30`, scored by `diarbench_run.py score`. Held-out sets not touched. Comparison rows are
+earlier runs on the same 43 samples. Differences are paired bootstrap by recording (5,000 draws, seed 7), candidate
+minus mixscribe full (`bodhan-route-sim4`); negative means the candidate is better.
+
+| # | run | engine | Telugu strict CER / WER | Telugu roman CER / WER | Hindi strict CER / WER | Hindi roman CER / WER |
+|---|---|---|---|---|---|---|
+| (ref) | bodhan-route-sim4 | mixscribe full | 38.97 / 54.84 | 32.58 / 53.78 | 34.66 / 36.39 | 31.63 / 35.86 |
+| (ref) | bodhan-w30 | Bodhan core alone | 44.47 / 60.24 | 33.50 / 58.39 | 34.96 / 36.61 | 31.26 / 36.02 |
+| T2-15 | flex-w30 | Bodhan indic-transcribe-flex alone, mode mixed, picks te / hi itself | 35.96 / 50.43 | 32.42 / 49.67 | 42.92 / 46.97 | 40.42 / 46.64 |
+| T2-15b | flex-w30-cap2 | the same output with a word repeated more than twice in a row cut (no model run) | 35.86 / 49.98 | 32.35 / 49.22 | 39.41 / 41.27 | 37.04 / 40.95 |
+| (ref) | bodhan-w30-cap2 | Bodhan core alone with the same cut | 44.21 / 59.78 | 33.28 / 57.92 | 34.98 / 36.61 | 31.29 / 36.02 |
+
+Flex against mixscribe full:
+
+| language | measure | flex-w30 diff [95%] | flex-w30-cap2 diff [95%] |
+|---|---|---|---|
+| Telugu | strict CER | -3.01 [-4.40, -1.67] | -3.11 [-4.43, -1.86] |
+| Telugu | strict WER | -4.41 [-6.72, -1.95] | -4.86 [-6.82, -3.09] |
+| Telugu | roman CER | -0.16 [-1.60, +1.23] | -0.23 [-1.63, +1.11] |
+| Telugu | roman WER | -4.11 [-6.29, -1.61] | -4.57 [-6.37, -2.83] |
+| Hindi | strict CER | +8.26 [+4.22, +13.87] | +4.75 [+2.77, +7.38] |
+| Hindi | strict WER | +10.58 [+4.57, +18.62] | +4.89 [+2.49, +7.84] |
+| Hindi | roman CER | +8.79 [+4.79, +14.57] | +5.41 [+3.36, +8.15] |
+| Hindi | roman WER | +10.78 [+4.82, +18.81] | +5.09 [+2.71, +8.06] |
+
+Flex run: bodhan-venv, MPS, 43 of 43 samples, 2,435 s for 19,980 s of audio (0.12x; per sample 0.07 to 0.34x), peak
+memory footprint 18.1 GB (`/usr/bin/time -l`), exit 0. English words come out in Latin letters (as the references
+write them): that is the whole Telugu strict-CER gain (roman CER is equal), while the Telugu WER gain holds in both
+tiers.
+
+Why flex loses on Hindi (evidence: `flex-w30` against `bodhan-w30`, same windows):
+- Loops. 4,165 of its 55,852 words are a word repeated more than twice in a row (core: 239 of 54,465). hindi_075 has
+  the 4-gram "हाँ हाँ हाँ हाँ" 960 times (507 words in one 30 s bin where core wrote 74); hindi_080 has it 455 times
+  plus "नहीं नहीं नहीं नहीं" 399 times. Cutting the repeats takes Hindi strict CER from 42.92 to 39.41.
+- Dropped speech. With loops cut it is still 4.75 worse: it writes fewer words than core in most 30 s bins of the
+  two-speaker calls (hindi_076: 2,139 words against 2,575; first bin 25 against 55), skipping one speaker's turns.
+- Not a language mix-up: 0 Telugu letters in 21 of 22 Hindi recordings (15 letters in the other).
+
+Reading: flex alone is better than the whole of mixscribe on Telugu and clearly worse on Hindi. It is a candidate
+for the Telugu route of a later build, not a replacement.
+
+### T2-16: Koyal 120M (Adalat AI, one model per language, official ONNX exports, CPU)
+
+| # | run | engine | Telugu strict CER / WER | Telugu roman CER / WER | Hindi strict CER / WER | Hindi roman CER / WER |
+|---|---|---|---|---|---|---|
+| T2-16 | koyal120-w30 | koyal-te-120m / koyal-hi-120m, the recording's language GIVEN | 51.65 / 65.13 | 42.53 / 63.59 | 40.86 / 44.45 | 37.49 / 43.95 |
+
+Against mixscribe full: Telugu strict CER +12.69 [+10.44, +14.92], strict WER +10.29 [+8.71, +12.03], roman CER
++9.94 [+7.88, +12.01]; Hindi strict CER +6.20 [+5.15, +7.22], strict WER +8.06 [+6.88, +9.26], roman CER +5.86
+[+4.65, +7.04]. Run: koyal-venv, onnx-asr on CPU, 43 of 43 samples, 466 s for 19,980 s of audio (0.023x), peak memory
+footprint 2.9 GB, exit 0. It wrote 47,770 words where Bodhan core wrote 54,465. It was told each recording's language,
+which mixscribe is not, and still loses in both languages and both tiers. Out.
+
+### T2-17: Hima-ASR (Prahaladha/hima-asr, 0.46 B parameters, Mac GPU)
+
+| # | run | engine | Telugu strict CER / WER | Telugu roman CER / WER | Hindi strict CER / WER | Hindi roman CER / WER |
+|---|---|---|---|---|---|---|
+| T2-17 | hima-w30 | hima-asr alone, style native, picks te / hi itself | 42.75 / 57.75 | 33.44 / 56.09 | 38.12 / 39.99 | 34.97 / 39.49 |
+
+Against mixscribe full: Telugu strict CER +3.79 [+2.35, +5.51], strict WER +2.91 [+1.68, +4.06], roman CER +0.86
+[-0.16, +2.05], roman WER +2.30 [+1.02, +3.60]; Hindi strict CER +3.46 [+2.01, +5.01], strict WER +3.61 [+2.19,
++5.13], roman CER +3.34 [+1.71, +5.03], roman WER +3.64 [+2.29, +5.12]. Run: hima-venv (transformers 5.13), MPS, 43
+of 43 samples, 1,903 s for 19,980 s of audio (0.095x), peak memory footprint 16.4 GB, exit 0. It loops least of the
+engines screened (37 words repeated beyond twice in a row; core 239, flex 4,165) and writes English words mostly in
+Indic letters (9,829 Latin letters in all; flex 38,609), which costs it on the strict tier for Telugu. Against Bodhan
+core alone it is level on Telugu (roman CER 33.44 vs 33.50, strict 42.75 vs 44.47) and worse on Hindi (strict CER
+38.12 vs 34.96). Worse than mixscribe on both languages; out as a replacement.
+
+### T2-18: Koyal 600M (Adalat AI multilingual, NeMo on CPU)
+
+| # | run | engine | Telugu strict CER / WER | Telugu roman CER / WER | Hindi strict CER / WER | Hindi roman CER / WER |
+|---|---|---|---|---|---|---|
+| T2-18 | koyal600-w30 | koyal-indic-600m, the recording's language GIVEN | 52.43 / 68.67 | 42.81 / 67.11 | 44.52 / 47.84 | 41.62 / 47.45 |
+
+Against mixscribe full: Telugu strict CER +13.46 [+11.90, +15.25], strict WER +13.83 [+12.53, +15.30], roman CER
++10.23 [+8.96, +11.48]; Hindi strict CER +9.87 [+8.39, +11.30], strict WER +11.46 [+9.99, +12.85], roman CER +9.99
+[+8.26, +11.69]. Run: koyal-venv, NeMo 3.0.0 on CPU, 43 of 43 samples, 1,684 s for 19,980 s of audio (0.084x), peak
+memory footprint 5.7 GB, exit 0. 45,131 words written (core 54,465). Worse than its own 120M models on both
+languages, and it needs the language given. Out.
+
+### Summary of the 22 Dec screens (tuning set, engine alone, 30 s windows)
+
+| engine | Telugu strict CER / WER | Hindi strict CER / WER | time for 5.55 h | peak memory | verdict |
+|---|---|---|---|---|---|
+| mixscribe full (reference) | 38.97 / 54.84 | 34.66 / 36.39 | 0.98x of baseline wall (H2 judge) | 44.1 GB | stays |
+| Bodhan flex | 35.96 / 50.43 | 42.92 / 46.97 | 40.6 min | 18.1 GB | better on Telugu, worse on Hindi: candidate for the Telugu route |
+| hima-asr | 42.75 / 57.75 | 38.12 / 39.99 | 31.7 min | 16.4 GB | worse on both; loops least |
+| Koyal 120M (language given) | 51.65 / 65.13 | 40.86 / 44.45 | 7.8 min, CPU | 2.9 GB | out |
+| Koyal 600M (language given) | 52.43 / 68.67 | 44.52 / 47.84 | 28.1 min, CPU | 5.7 GB | out |
+
+None of the three replaces mixscribe. One, flex, beats it on one language. Not measured: any of them inside the
+pipeline, the held-out sets, the mixed tuning file T1, noisy audio, other window lengths for flex and hima.
+After the runs no Python process of the screening environments was left (`ps`, 10:59).
+
+## Flex on the Telugu path (22 Dec; T2 configurations past the cap, all listed)
+
+Rule fixed (11:10) before any pipeline score was read: against the same pipeline with Core alone,
+Telugu strict WER better with the 95% interval below 0, Telugu strict CER upper bound <= +0.3, Hindi strict CER / WER
+upper bounds <= +0.3 / +0.5, T1 regression passes, wall <= 1.25x, peak <= 48 GB.
+
+Rebuilds from the saved tuning decodes (c64af0e; 494acfb-dn20 for the 5 noisy), no model run; the Bodhan words are a
+merge of the saved runs flex-w30 and bodhan-w30 over the same 30 s windows: Flex's words where Flex wrote Telugu,
+Core's elsewhere (405 Flex windows, 489 Core; scratch flexte/merge.py). Reference under today's code: sim-core-22dec
+(Core alone), which repeats bodhan-route-sim4.
+
+| # | run | change | Telugu strict CER / WER | Telugu roman CER / WER | Hindi strict CER / WER |
+|---|---|---|---|---|---|
+| (ref) | sim-core-22dec | none: Bodhan words = Core | 38.97 / 54.83 | 32.58 / 53.78 | 34.64 / 36.37 |
+| (ref) | flexte-w30 | the merged words alone, no pipeline | 35.96 / 50.43 | 32.42 / 49.67 | 34.70 / 36.34 |
+| T2-19 | sim-flexte-22dec | merged words in the unchanged pipeline | 37.97 / 52.77 | 33.53 / 52.01 | 34.54 / 36.24 |
+| T2-20 | sim-flexte-nosv-22dec | T2-19 + SraVaani only votes (`--writes none`) | 37.21 / 51.66 | 33.12 / 50.98 | 34.54 / 36.24 |
+| T2-21 | sim-flexte-nosv-nolatin | T2-20 + no English respelling of the Bodhan words (Telugu samples only) | 35.74 / 49.97 | 32.17 / 49.17 | not run |
+
+T2-19 against the reference: Telugu strict CER -1.00 [-2.03, -0.04], WER -2.06 [-3.23, -0.95]; Hindi strict CER -0.10
+[-0.32, +0.00], WER -0.13 [-0.43, +0.00]. It passes the rule as it stands, but the pipeline makes Flex's Telugu worse
+than Flex alone (37.97 vs 35.96). Two causes, each sized by a rebuild:
+- SraVaani took 112 of the 340 Telugu blocks from Bodhan on agreement with the decodes (94 with Core). Alone it scores
+  45.58 on Telugu, Flex 35.96. With SraVaani only voting: 37.21 / 51.66 (T2-20).
+- The English-respelling step rewrote Flex's words from a decode's Latin guess, though Flex writes English in Latin
+  letters itself. Without it: 35.74 / 49.97 (T2-21), a little better than Flex alone.
+
+### T2-22: the built version (real Bodhan step, pipeline rebuilt from the saved decodes)
+
+Build: `mixscribe/bodhan.py` decodes each window once, Core naming its language: Telugu windows by Flex (its words
+marked `own_latin`), the rest by Core, one model on the GPU at a time. `pipeline.py`: words marked `own_latin` are not
+respelled, and where the untimed writer is routed the timed writer (SraVaani) only votes. Flex's weights run on
+Core's pinned code: on the first 120 s of telugu_029 the text is word for word that of Flex's own code (242 words).
+
+Run `bodhan-flexte-w30`: the new step alone on the 43 tuning samples, bodhan-venv, MPS, 2,840 s for 19,980 s of audio
+(0.142x; per sample 0.10 to 0.25x), peak memory footprint 18.5 GB, exit 0. Then `sim_bodhan.py sim-built-22dec
+--bodhan bodhan-flexte-w30` with the built code.
+
+| # | run | Telugu strict CER / WER | Telugu roman CER / WER | Hindi strict CER / WER | Hindi roman CER / WER |
+|---|---|---|---|---|---|
+| (ref) | sim-core-22dec | 38.97 / 54.83 | 32.58 / 53.78 | 34.64 / 36.37 | 31.61 / 35.84 |
+| (ref) | bodhan-flexte-w30, the step alone | 35.96 / 50.43 | 32.42 / 49.67 | 34.72 / 36.34 | 31.26 / 35.89 |
+| T2-22 | sim-built-22dec | 35.84 / 49.95 | 32.30 / 49.17 | 34.54 / 36.23 | 31.61 / 35.77 |
+
+T2-22 against the reference, paired bootstrap by recording: Telugu strict CER -3.13 [-4.43, -1.88], strict WER -4.88
+[-6.82, -3.17], roman CER -0.28 [-1.65, +1.02], roman WER -4.60 [-6.37, -2.95]; 16 of 20 Telugu recordings better, 4
+worse. Hindi strict CER -0.10 [-0.31, +0.00], WER -0.14 [-0.45, +0.00]: one recording changed (hindi_047, where Core
+names an English stretch Telugu and Flex now writes it in Latin letters; 155 of the 36,599 Bodhan words on Hindi
+samples are Flex's). Telugu blocks: Bodhan writes 335 of 340, SraVaani 4. Accuracy part of the rule on the tuning
+set: PASS. Open at this point: T1 regression, speed, memory (the step's 18.5 GB peak is above Core's 12.3 GB).
+
+### T1 regression failed with T2-22's writer rule; T2-23 is the rule that passes both
+
+T1 (mixed tuning file, rebuilt from the fresh7-171877f caches with the real new Bodhan step on its raw.wav; step time
+295 s clean / 314 s noisy for 1,515 s of audio, peak 8.9 / 10.7 GB). regression.py against baseline-16dec:
+
+| code | clean WER all / Hindi / Telugu | clean CER | noisy WER all / Hindi / Telugu | noisy CER all / Hindi / Telugu | verdict |
+|---|---|---|---|---|---|
+| HEAD eaeef75, Core words (= fresh7 run) | 22.9 / 13.4 / 37.4 | 8.7 / 7.4 / 10.1 | 28.1 / 19.3 / 41.6 | 11.6 / 10.4 / 12.8 | pass |
+| T2-22 rule: Bodhan routed writes alone | 23.4 / 13.5 / 38.7 | 8.8 / 7.4 / 10.2 | 29.2 / 21.5 / 40.9 | 12.0 / 12.0 / 12.0 | FAIL: noisy Hindi WER 21.5 > 20.4, CER 12.0 > 11.9 |
+| no writer rule (P0: respelling skip only) | 23.4 / 13.6 / 38.4 | 8.8 / 7.5 / 10.2 | 28.7 / 19.2 / 43.2 | 11.7 / 10.4 / 13.1 | pass |
+| T2-23 rule (final code) | 23.4 / 13.6 / 38.4 | 8.8 / 7.5 / 10.2 | 28.5 / 19.2 / 42.8 | 11.5 / 10.4 / 12.7 | PASS |
+
+Cause of the failure: 4 noisy blocks hold a Telugu clip and part of a Hindi clip. Bodhan picks one language per
+window and wrote the Hindi there in Telugu letters ("ద hot chocolate ఈజ్ బెల్జియం కే standards par బనీ హై"); before,
+SraVaani (timed, writes both scripts) won those blocks on agreement. In the worst block (949-973 s) Hindi WER went
+5.6 -> 27.8. T2-23: where the untimed writer is routed the timed writer only votes, unless the timed writer heard the
+script change inside the block (text.script_runs on its words: 3 or more words in a second Indic script), then both
+stay in and agreement decides as before. Two wider variants (any timed engine heard the change; 3 words of another
+script anywhere in the block) gave the same T1 numbers; the narrowest was kept.
+
+Cost left on T1 against HEAD: Telugu WER +1.0 clean and +1.2 noisy (CER +0.1 / -0.1), inside the bar. It comes from
+Flex's words voting in blocks Bodhan does not write (which Nemotron decode wins a block changes in 4 and 3 blocks).
+
+| # | run (tuning calls, rebuilt with the real step's words bodhan-flexte-w30) | Telugu strict CER / WER | Telugu roman CER / WER | Hindi strict CER / WER |
+|---|---|---|---|---|
+| (ref) | sim-core-22dec | 38.97 / 54.83 | 32.58 / 53.78 | 34.64 / 36.37 |
+| (ref) | sim-P0-22dec: no writer rule | 37.14 / 51.74 | 32.89 / 50.86 | 34.54 / 36.23 |
+| T2-22 | sim-built-22dec | 35.84 / 49.95 | 32.30 / 49.17 | 34.54 / 36.23 |
+| T2-23 | sim-final-22dec (final code; sim-RX-22dec is the same rule from a scratch copy, same scores) | 36.00 / 50.14 | 32.32 / 49.34 | 34.54 / 36.23 |
+
+T2-23 against the reference: Telugu strict CER -2.97 [-4.42, -1.58], strict WER -4.70 [-6.73, -2.93], roman CER -0.26
+[-1.65, +1.07], roman WER -4.44 [-6.28, -2.79] (16 recordings better, 4 worse); Hindi strict CER -0.10 [-0.31, +0.00],
+WER -0.14 [-0.45, +0.00]. Telugu blocks: Bodhan 329 of 340, SraVaani 10. Accuracy part of the rule: PASS on the tuning
+calls and T1. Open: speed and whole-run memory on real runs.
+
+### Real runs of the built version (commit ad40ec3; whole pipeline, whole-tree memory meter)
+
+- A, T1 noisy (mixed_noisy.wav, 1,515 s, noise filter on), run fresh8-ad40ec3-noisy, 12:28 to 13:02: exit 0, wall
+  2,101 s (5-minute load average 22.8, so no timing), tree peak 43.4 GB = main 35.3 + Bodhan 6.6 + noise filter 1.5 at
+  that moment; Bodhan's own highest 10.8 GB (at a model load). regression.py against baseline-16dec: PASS, WER all /
+  Hindi / Telugu 28.6 / 19.4 / 42.6, CER 11.7 / 10.4 / 13.0 (the rebuild from old decodes said 28.5 / 19.2 / 42.8 and
+  11.5 / 10.4 / 12.7; the HEAD run fresh7-171877f-noisy had 28.1 / 19.3 / 41.6 and 11.6 / 10.4 / 12.8).
+
+## Under 32 GB (22 Dec 2026, 14:45 to 15:05): which models can go, and Telugu beside Hindi in one block
+
+All rebuilt from saved decodes (no model run), T2 = 43 DiarBench tuning samples, T1 = mixed tuning file. Reference is
+sim-final-22dec (commit ad40ec3: full version with Flex). Difference and 95% interval by eval-scripts/paired.py.
+
+| # | version | Telugu strict CER / WER | Hindi strict CER / WER | T1 clean WER all / Hindi / Telugu | T1 noisy WER all / Hindi / Telugu |
+|---|---|---|---|---|---|
+| (ref) | ad40ec3 | 36.00 / 50.14 | 34.54 / 36.23 | 23.4 / 13.6 / 38.4 | 28.5 / 19.2 / 42.8 |
+| T2-24 | light: SraVaani + Bodhan + Flex only, no main engine | 36.44 / 50.78 | 34.45 / 36.15 | 18.6 / 13.1 / 26.9 | 25.5 / 20.8 / 32.8 (Hindi over the 20.0 bar) |
+| T2-25 | M6 routing fix, all engines | 36.02 / 50.18 | 34.54 / 36.23 | 17.3 / 11.2 / 26.6 | 24.4 / 19.5 / 31.9 |
+| T2-26 | M6, no Whisper (BUILT, 1fc8ecf) | 36.06 / 50.30 (WER +0.16 [+0.00, +0.44]) | 34.56 / 36.25 (+0.02) | 17.7 / 11.7 / 27.0 | 24.5 / 19.7 / 31.9 |
+| T2-27 | M6, no Whisper, two main decodes | 36.59 / 50.81 (+0.67 [+0.00, +1.89]) | 34.52 / 36.20 | 17.8 / 11.9 / 26.9 | 24.4 / 19.5 / 32.1 |
+| T2-28 | M6, no Whisper, one main decode | 37.01 / 51.31 (+1.18 [-0.04, +3.38]) | 34.56 / 36.19 | 17.9 / 12.5 / 26.3 | 25.2 / 20.1 / 33.1 (Hindi over the bar) |
+
+M6: in a 30 s block with a Telugu and a Hindi sentence the main engine wrote the Telugu in Latin or Hindi letters and
+won the block, because Telugu was under half of its Indian words. Now a whole run of 3+ words in a writer's script
+routes the block too, and the Hindi beside it is taken from two engines that agree against the Telugu writer. Tried and
+dropped: cutting blocks at the language switch (M3 to M5; noisy Hindi 22.2 to 22.3, the main engine's word times are
+seconds off at a switch) and M7 (clean Telugu 29.0).
+Whisper goes for Indian talk (no measurable loss; one engine less in memory). It stays for languages without Bodhan.
+The extra main decodes stay: they matter on one hard Telugu call and in noise.
+
+### First measurements of the 32 GB build (22 Dec, 15:02 to 15:12)
+
+- Main engine alone, cache capped at 1 GB, draft head dropped: 22.0 GB loaded, 25.7 GB at its highest over 40 minutes of
+  decoding (it was 35.2). Same text as before: not shown yet; the check compared two different windows. T1's real run decides.
+- First whole run, English read speech (FLEURS en_us dev, 183 s, 20 sentences, 6 speakers found), working copy after
+  ce65c4a: exit 0, 196 s, whole-tree peak 28.6 GB (main 22.0 + Whisper 6.6). Language check kept the usual three, Bodhan
+  was left out by itself, no Indian letter in the text. WER 11.3, CER 8.1.
+- FAULT FOUND THERE: 25 of the 43 wrong words are one passage written twice, stamped after the end of the file. A window
+  that starts from a primer wrote the primer out again; every decode gets the same primers, so three of four agreed. In the
+  saved decodes of the 43 tuning calls 1,465 words in repeated runs of 8 sit in the first 25 s of a window, far from their
+  first copy; the vote removed nearly all (276 repeated words in one final transcript, 8 to 32 in seven, none in 35).
+  FIX: such a window is thrown away and decoded another way (pipeline.recites; selfcheck fails without it).
+- SOUNDS (BEATs), 25-minute file with 156 known sounds (ESC-50, VocalSound), half in a pause, half 5 dB under speech.
+  Threshold 0.5 / 0.3 / 0.2 / 0.15 / 0.1: found 36 / 66 / 84 / 96 / 104, reported 39 / 84 / 118 / 132 / 149, wrong 0 / 7 /
+  18 / 22 / 31. Fresh clips at 0.15: found 83 of 156 (47 of 78 in a pause, 36 of 78 under speech), 105 reported, 17 wrong.
+  Weak: throat clearing 0 of 12, sniffs 0 of 12, sneezes 2 of 12, footsteps 1 of 6. Clean read speech (25 min): none reported.
+  Noisy copy (room noise from a real recording): 76 reported, half "laughs", which that room may really hold.
+  43 real calls (5.55 h, 163 s to scan): people marked laughing in 395 passages, 290 have a detected laugh; 200 of the 282
+  reported laughs fall in a marked passage (44 by chance). Coughs 2 of 4, throat clearing 0 of 17, gasps 0 of 43.
+- Nemotron's own sound tags on the first file: 164 tags with times, 78 of them the vague "gesture_noise"; laughs 5 of 5 in a
+  pause and 0 of 7 under speech, coughs 1 of 12. BEATs is better and needs no extra decode. Not used.
+- EMOTION from Nemotron (first-word likelihood of seven answers), 120 acted English clips (CREMA-D): 35 right (chance 20);
+  all 20 sad, 15 of 20 afraid and 17 of 20 disgusted clips called neutral. Not used. Two models made for it are next.
+
+### Word times without Whisper (22 Dec, 15:22 to 15:28, saved decodes, no model)
+
+Share of matched words inside their true clip, and more than 2 s off, with Whisper -> without it (M6 build): T1 clean
+97.2 -> 99.5% inside, noisy 98.2 -> 99.8%; 33 tuning calls of 15 minutes or less: Telugu 86.4 -> 88.2% inside, 3.7 -> 2.9% off;
+Hindi 93.9 -> 92.8% inside, 1.5 -> 2.5% off. Three calls got clearly worse (telugu_046 2.4 -> 32.5% off, hindi_037 1.6 ->
+14.5%, hindi_069 0 -> 9.1%). Cause: SraVaani's own times were right there (none over 2 s off), but it lined up with Bodhan
+only; Bodhan has no times and took the median of all engines, so the main engine's late stamps won. Fix in
+pipeline.retime (224b7ed): an engine without times is placed last, by the second engine's word where one lines up.
+
+| Call | words over 2 s off, before -> after | inside their clip |
+|---|---|---|
+| telugu_046 | 32.5 -> 4.1% | 62.6 -> 91.9% |
+| hindi_037 | 14.5 -> 0.2% | 83.6 -> 98.1% |
+| hindi_069 | 9.1 -> 0% | 75.4 -> 92.0% |
+| telugu_038 | 8.5 -> 1.1% | 82.1 -> 93.9% |
+| hindi_053 | 0.1 -> 0% | 97.8 -> 98.4% |
+| hindi_042 | 0.5 -> 0.5% | 88.6 -> 86.5% |
+
+Without Bodhan in a run the times are the same as before, word for word (4 calls). Tried and dropped: lining up two timed
+engines through Bodhan (no gain). All 43 calls and T1, with word and letter errors: to run when the Mac is free.
+
+### All 43 tuning calls and T1 with the word-time fix (22 Dec, 15:49 to 15:55, saved decodes)
+
+| Rule | Telugu inside / over 2 s / over 5 s | Hindi inside / over 2 s / over 5 s |
+|---|---|---|
+| M6 without Whisper, before | 83.0 / 6.0 / 3.1 | 93.1 / 2.0 / 1.0 |
+| Bodhan placed last (224b7ed) | 86.7 / 3.9 / 1.5 | 95.4 / 0.5 / 0.2 |
+| ... and clock bar 0.2 instead of 0.3 | 87.4 / 3.2 / 1.0 | 95.4 / 0.5 / 0.2 |
+| ... or SraVaani lines up with half of Bodhan's words (BUILT) | 88.3 / 2.9 / 0.8 | 95.4 / 0.5 / 0.2 |
+
+224b7ed alone made telugu_068 (8 -> 88% over 2 s) and telugu_081 (4 -> 53%) much worse: the main engine is 10 s late there
+and SraVaani shared just under 30% of its words, so its clock was not used. With the built rule no call gets worse by more
+than 0.1. Text unchanged: strict CER/WER Telugu 36.06/50.28, Hindi 34.55/36.25; T1 clean 17.7/11.5/27.0, noisy 24.3/19.6/31.5.
+
+### Language check (22 Dec, 15:50): 45 of 45 Hindi and Telugu files keep the usual three; en 0.99, es 0.995, ru 0.996 right;
+Tamil 0.73, so it is named in the warning and must be given with --languages.
+
+### Emotion models (22 Dec, 15:49 to 16:02)
+
+| | emotion2vec+ large | 3loi WavLM categorical (MIT, CHOSEN) |
+|---|---|---|
+| nEMO, acted Polish, 180 clips, right | 84 | 62 |
+| CREMA-D, acted English, 120 clips, right | 103 (probably trained on it) | 44 |
+| real calls: turns without a laugh given a feeling, at 0.6 | 54% | 11% |
+| real calls: "happy" on turns with a marked laugh / without, at 0.6 | 85 / 35% | 64 / 8% |
+
+960 turns of the 43 tuning calls (260 with a marked laugh). emotion2vec+ calls a third of ordinary talk happy at any level. At
+0.6 WavLM names a feeling on 11 Polish clips (9 right) and 43 English ones (22 right; it calls 27 "sad", 12 right). So: a hint
+only, and only "happy" is shown to work on real calls. About 0.07 s a turn after a 4 s start.
+
+### Text written twice at a joint (22 Dec, 16:02 to 16:16)
+
+Real runs of d3f1aeb on joined FLEURS clips (3 minutes each): exit 0, whole-run peak 28.4 GB (English), 27.9 (Spanish), 28.1
+(Russian). English WER was 33.0: 493 words for 382 spoken. The aligner had stamped a window's last words up to 30 s early, the
+chain resumed from there and heard them again, in 2 of 3 whole decodes. The primer fix of 0f95a45 was a second, smaller cause.
+Now `pipeline.resaid` drops the old copy when a resumed part says 60% or more of the old end again. Same saved decodes, rejoined:
+
+| | WER before -> after | CER before -> after | words written / spoken |
+|---|---|---|---|
+| English | 33.0 -> 4.2 | 30.6 -> 2.2 | 383 / 382 |
+| Spanish | 15.8 -> 2.8 | 15.0 -> 1.2 | 359 / 360 |
+| Russian | 29.6 -> 12.3 | 27.5 -> 9.1 | 301 / 301 |
+
+In the Hindi and Telugu tuning calls 50 joints had it (2,326 words in the decodes), and the finals had already lost it: strict
+scores and T1 do not move by more than 0.01. Tamil without --languages was written as Hindi/Telugu/English and the run said so.
+
+### Root cause of the wrong word times: one speaker's talk (22 Dec, 16:30)
+
+mlx-audio's align_words fits each tagged speaker's words into that speaker's talk. Our answers carry no tags, so every word of a
+window was fitted into the talk of the ONE speaker that matched best. Fix (engines._decode): give it everyone's talk (max over
+the model's 8 speaker tracks). Same text, words inside their own clip (words that occur in one clip only, 180 s windows):
+
+| window | one speaker (before) | everyone (now) |
+|---|---|---|
+| T1 clean 180-360 s | 58 of 141 | 134 of 142 |
+| T1 noisy 720-900 s | 20 of 61 | 39 of 52 |
+| English FLEURS | 0 words in 100-150 s, 56 in 80-90 s | 15 to 26 words in every 10 s |
+| Russian, Spanish FLEURS | refused, good text of 291 and 359 words thrown away | all words placed |
+
+This is what made decodes "stop" early and say talk twice; resaid stays as the second guard. Every decode cached before this
+commit has the old times, so rebuilds from them do not show the effect: the main decodes have to be made again.
+Tried and dropped: only decodes that cover a whole block may write it (no change on 42 calls, did not bring the words back).
+Tamil FLEURS: the sentence that stands twice is spoken twice (SraVaani and Whisper hear it at 75-80 s and 83-88 s).
+
+### Four languages again, whole real runs of 2617624 (22 Dec, 16:35 to 16:44)
+
+3 minutes of joined FLEURS read speech each, exit 0, no window given up and no early stop in any of them (6847111 gave up 12
+windows in Russian and 9 in Spanish).
+
+| | WER 6847111 -> 2617624 | CER | words written / spoken | time 6847111 -> 2617624 | whole-run peak |
+|---|---|---|---|---|---|
+| English | 4.2 -> 3.9 | 1.8 | 384 / 382 | 163 -> 152 s | 28.5 GB |
+| Spanish | 2.8 -> 2.2 | 1.1 | 359 / 360 | 185 -> 78 s | 27.8 GB |
+| Russian | 12.3 -> 10.6 | 6.1 | 307 / 301 | 193 -> 89 s | 28.0 GB |
+| Tamil (named) | 28.8 -> 27.6 | 10.9 | 253 / 243 | 213 -> 190 s | 28.4 GB |
+
+The seven Russian words lost at a block border are back. What is left in Russian is mostly digits written as words and
+the letter yo; in Tamil word joins, and one sentence that is spoken twice but stands once in the reference.
+
+### The 43 tuning calls and T1 decoded again on 2617624; two faults found and fixed (22 Dec, 16:43 to 17:56)
+
+Main engine's part done again for real on the timing fix (cached audio, speakers, SraVaani, Bodhan). Against the rebuild
+J-noW: Telugu unchanged (strict CER 36.10, WER 50.33), 12 or 13 of the 22 Hindi recordings better and 3 worse, but the Hindi average worse
+(CER +0.57, WER +0.72) through one call. T1 the same (clean 17.7, noisy 24.6 against 24.3). Windows given up: 27 in 11 calls,
+against 129 in 19 runs before the timing fix.
+
+1. **hindi_047, +424 word errors.** Not the timing fix: the rule of 1fc8ecf that leaves Bodhan out of English talk took it for
+   English, as under half of SraVaani's words are Indic (0.20; the talk is one fifth Hindi). The Hindi then came out in Latin
+   letters. No rebuild ran that rule, so it had not shown. Now only under 0.1 (ENGLISH_TALK): English FLEURS 0.00, the English
+   minutes of this call 0 to 0.05, every other tuning call 0.57 or more.
+2. **telugu_029, words up to 29 s late** (over 2 s: 2.2 -> 14.5%). The main engine's own times run up to 42 s late there. SraVaani's
+   are right, but its clock was not used: it lines up with 0.46 of Bodhan's words and the bar was 0.5. Bar now 0.3 (lowest
+   call 0.40), its words keep their own times, and another decode places a word only within 4 s of where that clock puts it.
+
+Rebuilt from the new decodes, all 43 calls and T1 (before = 2617624 as it ran):
+
+| | before | both fixes |
+|---|---|---|
+| Hindi strict CER / WER | 35.13 / 36.97 | 34.44 / 36.09 |
+| Telugu strict CER / WER | 36.10 / 50.33 | 36.10 / 50.33 |
+| Telugu words inside their clip / over 2 s / over 5 s | 88.9 / 2.9 / 1.5 | 90.0 / 1.6 / 0.2 |
+| Hindi words inside their clip / over 2 s / over 5 s | 96.3 / 0.3 / 0.2 | 96.3 / 0.3 / 0.1 |
+| T1 clean, noisy WER | 17.7, 24.6 | 17.7, 24.6 |
+
+Limits tried for the 4 s: 2 s (Telugu 89.7 / 1.6 / 0.2, T1 clean 17.3), 8 s (90.0 / 1.7 / 0.3), the clock's words only (88.6 / 1.7 /
+0.2). 4 s kept: no call worse. New selfcheck fails on the old pipeline.py and passes now.
+
+**The same calls through the real command of 0f0c243** (saved decodes reused, 17:56): Hindi strict CER 34.56 -> 34.44 [-0.22, -0.04],
+WER 36.25 -> 36.09 [-0.29, -0.07], 13 or 14 of 22 recordings better, 2 worse; Telugu CER 36.06 -> 36.12 [-0.17, +0.29], WER 50.28 -> 50.35
+[-0.08, +0.26] (before = J-noW, the build before the timing fix). Word times over 2 s / over 5 s: Telugu 2.9 / 0.8 -> 1.7 / 0.3,
+Hindi 0.5 / 0.1 -> 0.3 / 0.1. T1 clean 17.7, noisy 24.6, 99.8 and 99.9% inside their clip.
+
+### Final review and what it changed (22 Dec, 18:09 to 18:12, commit 46909e5)
+
+An independent review read everything since the published version: approve with conditions. Fixed: (1) a clip under 5 s, or a stretch where no
+decode of the main engine is usable, came out empty though other engines had the words: now written as a guess, and a lone
+"Hello?" is kept; (2) steps left out (Bodhan, sounds, feelings, an Indian language heard but not named) were said on the console only: now on
+top of the transcript and in the receipt (`left_out`); (3) sounds went to the nearest speaker: now to the voice the speaker model
+hears in them, else nobody, and the page says about one in five is wrong; (5) a last turn stamped past the end of the audio
+dropped all feelings: judged neutral now. (4), memory with Whisper beside the main engine on a long recording, is being measured.
+Each check fails with its fix taken out. All 45 rebuilt transcripts (43 tuning calls, T1) are the same word for word as with 0f0c243.
+
+Whole real runs of 0f0c243, 25-minute T1, exit 0, nothing unsettled:
+
+| | whole-run peak | time | WER all / Hindi / Telugu | bars |
+|---|---|---|---|---|
+| noisy | 25.9 GB | 425 s | 24.4 / 18.9 / 32.7 | 37.1 / 20.0 / 63.3 |
+| clean | 26.0 GB | 364 s | 17.7 / 11.7 / 26.8 | 30.7 / 16.1 / 53.1 |
+
+**Odd recordings and a long English talk, whole real runs of 46909e5** (18:12 to 18:30, exit 0 each, whole-run peak counted over all processes):
+
+| recording | peak | time | came out |
+|---|---|---|---|
+| "Hello?" in 3 s, stereo m4a | 26.6 GB | 32 s | "Hello." (empty before) |
+| voicemail, six words in 20 s | 28.1 GB | 49 s | all six words |
+| digital silence 40 s | 28.1 GB | 100 s | no talk found, but "[music, 40 s]" |
+| pink noise 40 s, name with spaces and Hindi letters | 28.4 GB | 122 s | no talk found |
+| three tones 40 s | 25.9 GB | 20 s | no talk found |
+| English talk, 31 min (private recording) | 28.5 GB | 752 s | 4,842 words, 99.3% heard twice, nothing unsettled; 4,802 of the 4,845 words of the 16 Dec version |
+
+The last one closes the review's point 4: Whisper (6.5 GB) beside the main engine (22.0 GB) on a long recording. Bodhan was
+rightly left out there. Fixed after these runs: digital silence is no longer called music, and a page without talk says so once.
+
+### Whole real runs of the final code a73e7e3 (22 Dec, 19:05 to 19:37), memory counted over all processes
+
+| recording | exit | peak | time | result |
+|---|---|---|---|---|
+| T1 noisy, 25 min | 0 | 26.2 GB | 484 s | WER all / Hindi / Telugu 24.0 / 18.6 / 32.4 (bars 37.1 / 20.0 / 63.3), 99.9% inside their clip |
+| T1 clean, 25 min | 0 | 26.0 GB | 351 s | 17.7 / 11.7 / 26.8 (bars 30.7 / 16.1 / 53.1), 99.8% inside |
+| telugu_069, 30 min phone call | 0 | 26.0 GB | 543 s | one stretch of 28 s not settled, listed on the page |
+| FLEURS en / es / ru / ta, 3 min each | 0 | 28.4 / 27.8 / 27.9 / 28.5 GB | 135 / 69 / 117 / 226 s | WER 3.9 / 2.2 / 10.6 / 27.6, same as 2617624 |
+
+`left_out` is empty in all seven. The gates of the held-out rule pass; its Bodhan step started at 19:37:12.
+telugu_069 shows 103 laughs and 96 "sounds happy" in 30 minutes, and it is a merry call: people marked laughing in 183 passages
+of it; 93 of the 103 detections fall inside one, and 154 of the 183 passages have a detection.
+QUEUED behind the held-out run: a 129-minute recording joined from T1 noisy and 13 tuning calls (mp3), whole real run with the
+memory meter, since 31 minutes is the longest run whole so far.
+
+### Held-out look at a73e7e3 (22 Dec, 19:37 to 23:07), the fifth use of the set: PASS
+
+New side: the final code's own Bodhan step and main-engine part, 139 of 139 samples made again (`half-new-h`). Old side: the
+published code eaeef75 on the decodes of run 8bc5adb (`half-old-h`). Rule fixed at 16:36, before the look. 95% intervals from 5,000
+draws, seed 7. Scores: `eval-data/diarbench/scores/half-{old,new}-h-heldout.json`.
+
+| language, measure | published -> new | change, 95% interval | better / worse of 42 | limit for the upper end |
+|---|---|---|---|---|
+| Telugu, strict letter | 40.13 -> 35.73 | -4.39 (-5.65, -3.32) | 40 / 2 | +0.3 PASS |
+| Telugu, strict word | 54.70 -> 48.33 | -6.37 (-7.64, -5.27) | 41 / 1 | 0.0 PASS |
+| Hindi, strict letter | 33.19 -> 32.92 | -0.27 (-0.59, -0.04) | 16 / 7 | +0.3 PASS |
+| Hindi, strict word | 34.20 -> 33.87 | -0.33 (-0.68, -0.11) | 16 / 6 | +0.5 PASS |
+
+Romanised word error: Telugu 53.43 -> 47.26, Hindi 33.49 -> 33.27. The one Telugu recording that got worse in words is
+telugu_nf_019 (43.9 -> 46.0); no Hindi recording lost more than 0.7. Nothing is tuned from this. Not covered by it: finding the
+language by itself, sounds, feelings, and memory (the whole real runs above cover those).
+
+### Two hours in one file (22 Dec 23:07 to 23 Dec 00:06): whole run fine, and a fault in recordings that hold Hindi and Telugu
+
+`two hours.mp3`, 129 min: T1 noisy, then 13 tuning calls in turn (Hindi, Telugu, Hindi ...). Real run of a73e7e3: exit 0, peak
+27.0 GB over all processes, 3,523 s by the clock of which 1,459 s were a pause (battery at 8%, 23:39:41 to 00:04:00), so about
+34 minutes of work, 0.27x. 19,785 words up to 7,743.7 s of 7,744; longest silence between words 5.7 s; `left_out` empty; 213
+sounds; one stretch of 0.6 min not settled.
+
+FAULT: the 6 Telugu calls had 43.67% word errors in it against 34.84% when each is transcribed alone (Hindi 30.03 against 29.73).
+Every engine did as well as alone (Bodhan on telugu_038: 26.4 against 25.4). Cause: with Hindi in the recording the main engine
+writes Telugu talk in Hindi letters (its lead-ins hold Hindi), the vote then found "two scripts" and refused Bodhan, and
+SraVaani wrote 72 of the 88 Telugu blocks. The DiarBench calls hold one language each, so no test had shown it.
+FIX, two rules in the vote: Bodhan may also write where the timed writer (SraVaani) alone wrote its script; and a writer refused
+in a block writes nothing of it through a joint (Hindi beside Telugu came out in Telugu letters for up to 15 s). The second rule
+was taken out again the same night: it can lose a word the two engines time on either side of a border (independent review).
+
+| rebuilt from the same decodes | Telugu WER in the long file | Hindi WER there | T1 clean all / Hindi / Telugu | T1 noisy | tuning calls, Telugu / Hindi WER |
+|---|---|---|---|---|---|
+| a73e7e3 | 43.67 | 30.03 | 17.7 / 11.7 / 26.8 | 24.6 / 19.4 / 32.6 | 50.35 / 36.09 |
+| first rule | 36.16 | 30.16 | 17.8 / 11.8 / 26.9 | 24.6 / 19.0 / 33.1 | 50.35 / 36.09 |
+| both rules | 36.08 | 30.10 | 17.5 / 11.7 / 26.3 | 24.4 / 19.0 / 32.8 | 50.40 / 36.09 |
+
+### Bodhan's windows cut where the language changes (23 Dec, from 00:10)
+
+Left after the vote fix: a 30 s window that holds both languages is written in one, so Hindi came out in Telugu letters at each
+change. Tried: windows, and the vote's borders, cut where SraVaani's script changes. Tuning recordings only.
+
+Strict word / letter errors, Hindi and Telugu clips of the mixed read test (T1), rebuilt from the same decodes of the main engine:
+
+| | clean Hindi | clean Telugu | noisy Hindi | noisy Telugu |
+|---|---|---|---|---|
+| a73e7e3 | 19.5 / 15.5 | 36.9 / 18.4 | 27.8 / 22.2 | 44.9 / 25.5 |
+| vote fix (b471b4a) | 19.6 / 15.3 | 36.4 / 17.9 | 27.4 / 21.8 | 44.8 / 24.9 |
+| + windows and borders cut, SraVaani names the language | 19.7 / 18.3 | 31.7 / 12.4 | 27.0 / 23.6 | 39.0 / 17.4 |
+| + windows and borders cut, Bodhan Core names it | 20.2 / 18.8 | 32.8 / 13.6 | 30.5 / 26.0 | 44.2 / 23.0 |
+
+Windows cut but the borders left at 30 s gave little (clean all 16.9 on the lenient scorer against 17.5; Telugu 25.7 against 26.3).
+Distances for the borders (6 s to a change, 4 s least): 3 to 15 s and 2 to 6 s give the same. Any script SraVaani writes had to
+count in the vote, not only Telugu: a decode of the main engine also writes Hindi in Telugu letters (noisy Hindi 38.8 -> 27.0).
+Hindi letters get worse by 2 to 3 points: Core writes English words in Hindi letters where SraVaani has them in Latin ones.
+Taking SraVaani's spelling for those won back 0.3 and cost 0.04 WER on the tuning calls: left out.
+
+Who names the language: on telugu_069 (a real call, all Telugu) SraVaani writes 24 of 93 stretches as something like Marathi, and
+Core is right there each time; on the noisy read test SraVaani is right 8 times where they differ and Core never. So: Core
+overrules SraVaani only when it is at least 98% sure. Seconds in the wrong language, by that threshold:
+
+| | never (SraVaani) | 0.999 | 0.995 | 0.98 | 0.95 | 0.5 (Core) |
+|---|---|---|---|---|---|---|
+| T1 clean | 0 | 12 | 12 | 12 | 24 | 37 |
+| T1 noisy | 24 | 70 | 80 | 80 | 95 | 147 |
+| telugu_069 | 344 | 50 | 16 | 16 | 9 | 9 |
+| two hours | 53 | 65 | 90 | 84 | 98 | 138 |
+FINAL (repo code of 23 Dec 00:55): cuts at SraVaani's switches, Core overrules at 98%, stretches that then agree are one again,
+no limit on the joints. Rebuilt from the same decodes with Bodhan's real step done again (strict word errors; letters in brackets):
+
+| recording | a73e7e3 | vote fix only | final |
+|---|---|---|---|
+| two hours, Telugu calls | 43.67 | 36.08 | 35.80 (34.84 alone) |
+| two hours, Hindi calls | 30.03 | 30.10 | 29.76 (29.73 alone) |
+| T1 clean Telugu / Hindi | 36.9 (18.4) / 19.5 (15.5) | 36.4 (17.9) / 19.6 (15.3) | 32.1 (12.6) / 19.7 (18.2) |
+| T1 noisy Telugu / Hindi | 44.9 (25.5) / 27.8 (22.2) | 44.8 (24.9) / 27.4 (21.8) | 37.5 (17.5) / 27.9 (24.4) |
+| telugu_069 | 62.3 (49.0) | 62.6 (49.1) | 62.0 (48.3) |
+| the 42 calls in one language | Telugu 50.35, Hindi 36.09 | 50.40, 36.09 | the same words as a73e7e3 |
+
+With or without the limit on joints: the same on the mixed recordings, telugu_069 62.3 with it and 62.0 without.
+A slip on the way: a trial copy's Bodhan step ran the repo's code, because `python -m` looks in the current folder first. The runs
+made that way were thrown away; mixscribe now sets PYTHONSAFEPATH, so a folder called mixscribe near a recording cannot do that.
+
+### Held-out look at the mixed-language fix (23 Dec 00:52, SIXTH use; rule fixed 00:17): PASS
+
+b092b88's vote on half-new-h's decodes, Bodhan done again for the 12 samples where SraVaani hears a change; old = half-new-h.
+2 of 139 transcripts change (telugu_044, telugu_074). Telugu CER 35.73 -> 35.76 [-0.01, +0.11], WER 48.33 -> 48.35 [-0.03, +0.12];
+Hindi the same. Limits were +0.3 and +0.5.
+
+Then, on 576241c: the command on a mixed 2-minute clip from another folder that also held a decoy folder `mixscribe` (right
+program run; 197 words, the human text has 193; strict WER 44.6, before the fix 45.1); the same clip with the noise filter and
+SraVaani broken on purpose (ends normally, both named in the transcript, Bodhan writes it, WER 52.8). The first try of that test
+dropped Bodhan as "English talk" (88.1): fixed. Independent review of 576241c: approved; two small points taken after it
+(decodes made without SraVaani are made again once it works; a README line), one left: a cut can move by up to 0.6 s between
+Core's check and the decode (none moved on the clip it looked at; the scores above include it).
+
+### Whole real runs of 576241c, and the talk they had left out (23 Dec 01:00 to 02:49)
+
+| recording | minutes | time | peak, all processes | strict WER (CER) |
+|---|---|---|---|---|
+| T1 noisy | 25 | 9.3 min | 26.0 GB | Telugu 37.7 (17.4), Hindi 27.7 (24.3) |
+| two hours (mp3) | 129 | 40 min | 26.6 GB | Telugu calls 35.77 (34.84 alone), Hindi calls 29.73 (29.73 alone) |
+| telugu_069 | 30 | 12.5 min, 36 min frozen for the battery not counted | 26.2 GB | 64.1 (49.8); a73e7e3's real run 63.7 (49.3) |
+| T1 clean | 25 | 7.8 min | 25.8 GB | Telugu 32.1 (12.6), Hindi 19.7 (18.2) |
+
+All exit 0, nothing in `left_out`, and the vote rebuilt from their saved steps gives the same words as the runs. telugu_069 is worse
+than its rebuild (62.0): a real run makes other repair decodes. The old code's real run was as far off.
+
+FAULT: from 38:35 to 38:54 of the two-hour file four people talk, Bodhan has the words, and the transcript has none; the receipt
+said coverage 0.998 and `speech_but_few_words` was empty. Why: SraVaani had 7 words in that block, under the 0.4 words per second of talk
+a voter needs, so its Telugu script did not count either; the main engine's Hindi letters then kept Bodhan out, and the
+decode that won had skipped the 20 s. A search of 46 recordings for talk of 3 s or more without a word found 14 more, each 4 to 15 s;
+the human text has talk in all of the tuning ones.
+
+Two rules in the vote (b555af5). (1) SraVaani names the script however few words it has (three at least): the two-hour file 35.77 -> 35.53,
+all other tuning transcripts and all 139 held-out ones keep every word. (2) `_filled`: such a hole is written from one other
+reading. Limits tried on the tuning calls (gap / talk in seconds), strict CER and WER, Telugu then Hindi:
+
+| limits | Telugu | Hindi | T1 noisy Hindi WER | two hours, Telugu |
+|---|---|---|---|---|
+| no filling | 36.12 / 50.35 | 34.44 / 36.09 | 27.7 | 35.53 |
+| 4 / 3 | 35.81 / 50.18 | 34.42 / 36.08 | 27.1 | 35.42 |
+| 3 / 2 | 35.72 / 50.13 | 34.39 / 36.05 | 26.8 | 35.42 |
+| 2.5 / 1.5 | 35.61 / 50.08 | 34.38 / 36.05 | 26.8 | 35.42 |
+| 2 / 1.5 (taken) | 35.49 / 50.03 | 34.36 / 36.05 | 26.8 | 35.42 |
+
+HELD-OUT LOOK (SEVENTH use; rule fixed first): PASS. 51 more transcripts change than in the sixth look. Telugu CER
+35.76 -> 35.45 [-0.46, -0.17], WER 48.35 -> 48.20 [-0.27, -0.06]; Hindi CER 32.92 -> 32.85 [-0.12, -0.02], WER 33.87 -> 33.85
+[-0.04, +0.01]. Against the published code: Telugu CER 40.13 -> 35.45, WER 54.70 -> 48.20; Hindi 33.19 -> 32.85, 34.20 -> 33.85.
+
+Independent review of b555af5 asked for changes. (a) A made-up word could be written into silence: a filled word now needs talk within 1 s of it; no
+tuning transcript changes. (b) Talk could be written twice at a join of two decodes: 3 of the 85 filled places repeated a passage
+of three words or more, now none do (531d2b0). Dropping every single repeated word was worse (Telugu CER +0.13, WER +0.08),
+because most of those words are said twice. (c) Decode times that run backwards would double words: in 46 recordings no decode's
+times do after `retime`. Tuning after it: Telugu 35.50 / 50.03, Hindi 34.36 / 36.05. EIGHTH use of the held-out set, same limits: PASS,
+the same numbers as the seventh look.
+
+Real runs by the command `mixscribe` from another folder, code b555af5: a 2-minute mixed call whose first run had lost SraVaani and
+the noise filter made its decodes again and ended with nothing left out (207 words); the two-hour file from its saved steps took 4 minutes 25,
+19,846 words, coverage 1.0, one stretch of 3 s listed as without words (39:57).
+
+Last runs: independent review of 531d2b0: approved. T1 noisy whole and fresh with b555af5: exit 0, 7.6 min, peak 26.1 GB, nothing left out, coverage
+1.0, strict WER Telugu 37.7, Hindi 27.3; 531d2b0 on its saved steps gives the same scores. By the command, code 531d2b0, from another
+folder: a 2-minute mixed call fresh in 60 s, 208 words (the human text has 193), nothing left out, coverage 1.0.

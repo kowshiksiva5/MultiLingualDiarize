@@ -3,7 +3,8 @@ name = "mixscribe"
 version = "0.1.0"
 description = "Local transcription of mixed Hindi / Telugu / English recordings on Apple Silicon"
 requires-python = ">=3.12"
-dependencies = ["mlx-audio[stt]==0.6.12", "mlx-whisper==0.4.3", "soundfile", "numpy", "torch", "transformers", "sentencepiece", "scipy", "wordfreq"]
+# torch 2.16 has no torch.jit.load, which SraVaani needs
+dependencies = ["mlx-audio[stt]==0.6.12", "mlx-whisper==0.4.3", "soundfile", "numpy", "torch<2.16", "transformers", "sentencepiece", "scipy", "wordfreq"]
 
 [project.scripts]
 mixscribe = "mixscribe.cli:main"

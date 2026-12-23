@@ -1,6 +1,7 @@
 """Decodes -> one timeline -> consensus. No single decode is trusted: a word counts when another decode heard it too."""
 import bisect
 import collections
+import difflib
 import json
 import re
 from pathlib import Path
@@ -8,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from .audio import SR
-from .text import english_for, loop_share, norm, script_of, skeleton
+from .text import english_for, loop_share, norm, script_of, script_runs, skeleton
 
 WINDOW = 180.0  # long context keeps the model on the mixed-script task; 30-60 s windows of noisy talk drift into translation
 LEAD = 25.0  # seconds of already-transcribed audio replayed in front of a window, with their text forced as the start of the answer
@@ -18,11 +19,16 @@ QUIET_TAIL = 8.0  # speech seconds allowed after the last word before a stop cou
 SKIP = 60.0  # how far to move on when nothing decodes
 MIN_WORDS_PER_SPEECH_SECOND = 1.0  # talk runs at 2-4 words a second; under 1 the decode gave up
 MIN_BLOCK_DENSITY = 0.4  # a decode with fewer words per speech second in a block skipped it, and has no vote there
+RECITED = 8  # this many words in a row from the primer mean the decode read the primer out again instead of the audio
+RESAID_REACH, RESAID_SHARE = 200, 0.6  # words looked at on each side of a joint; share of the old end that must come again
 MAX_WORDS_PER_SECOND = 8.0  # nobody talks faster: more means a passage written out twice or a broken alignment
 NATIVE_SHARE = 0.25  # a primer must show the scripts the prompt asked for
 BAND = 150.0  # seconds two decodes may disagree about where the same word sits
 NEAR = 8.0  # once the decodes share one timeline: seconds within which a word in one confirms the same word in another
 CLOCK_SHARE = 0.3  # the second engine sets the clock only when its anchors number this share of the fullest decode's words
+KNOWN_SHARE = 0.3  # ... or when it lines up with this share of an untimed engine's words: it hears the recording well
+NEAR_CLOCK = 4.0  # seconds from where the second engine's words put it that another decode may place an untimed word
+NEAR_SWITCH, SHORT_BLOCK = 6.0, 4.0  # seconds; 3 to 15 and 2 to 6 gave the same errors on the mixed read test
 SETTLED = 0.8  # share of a block's words a second decode must confirm before the block needs no more work
 MAX_DECODES = 6  # decodes a stretch gets before it is left marked as not settled
 # Full decodes: (audio variant, first-window length). Different audio and different cuts, so every word is decoded in
@@ -59,6 +65,32 @@ def crammed(new: list[dict], step: float = 10.0) -> bool:
         return False
     counts = np.bincount([int(w["start"] // step) for w in new])
     return bool(counts.max() > MAX_WORDS_PER_SECOND * step)
+
+
+def recites(new: list[dict], lead_text: str) -> bool:
+    """The decode wrote its primer out a second time. Every decode gets the same primers, so the vote cannot be relied
+    on to drop this: in a three-minute recording three decodes of four did it and 25 false words got through."""
+    said, given = [skeleton(w["text"]) for w in new], [skeleton(w) for w in lead_text.split()]
+    runs = {run for i in range(len(given) - RECITED + 1) if len(set(run := tuple(given[i:i + RECITED]))) >= RECITED - 2}
+    return any(tuple(said[i:i + RECITED]) in runs for i in range(len(said) - RECITED + 1))
+
+
+def resaid(before: list[dict], new: list[dict]) -> tuple[int, int] | None:
+    """Where a resumed decode says the end of what stands again: (the first word of `before` that comes again, the
+    number of words of `new` up to the end of the copy), or None.
+
+    The aligner can stamp the last words of a window half a minute early; the chain then resumes from that time and
+    hears them again. In 2 of 3 whole decodes of a three-minute English file 54 to 110 words stood twice, too many
+    decodes for the vote to drop them, and the transcript had 493 words for 382 spoken."""
+    a, b = ([skeleton(w["text"]) for w in part] for part in (before[-RESAID_REACH:], new[:RESAID_REACH]))
+    runs = {tuple(b[j:j + RECITED]) for j in range(len(b) - RECITED + 1)}
+    for i in range(len(a) - RECITED + 1):
+        run = tuple(a[i:i + RECITED])
+        if run in runs and len(set(run)) >= RECITED - 2:
+            same = [m for m in difflib.SequenceMatcher(None, a[i:], b, autojunk=False).get_matching_blocks() if m.size > 1]
+            if sum(m.size for m in same) >= RESAID_SHARE * (len(a) - i):  # all the rest comes again, not one phrase of it
+                return len(before) - len(a) + i, same[-1].b + same[-1].size
+    return None
 
 
 def plan_windows(duration: float, size: float = WINDOW) -> list[tuple[float, float]]:
@@ -132,7 +164,7 @@ def run_pass(engine, audio: np.ndarray, prompt: str, first: float, activity: np.
             a0, clip, lead_text, lead_seconds = attempt(kind, b)
             got = engine.transcribe(clip, prompt, offset=a0, lead_text=lead_text, lead_seconds=lead_seconds)
             new = [w for w in got["words"] if w["start"] >= t]
-            if crammed(new):
+            if crammed(new) or kind == "primer" and recites(new, lead_text):
                 continue
             last = min(b, new[-1]["end"]) if new else t
             done = got["stopped"] == "end" and speech_seconds(activity, stride, last, b) < QUIET_TAIL
@@ -141,7 +173,8 @@ def run_pass(engine, audio: np.ndarray, prompt: str, first: float, activity: np.
             if kept_up < reach:
                 new = [w for w in new if w["start"] < kept_up]
                 reach, done = (new[-1]["end"] if new else t), False
-            if reach - t >= min(MIN_PROGRESS, b - t) and len(new) >= MIN_WORDS_PER_SPEECH_SECOND * speech_seconds(activity, stride, t, reach):
+            need = MIN_WORDS_PER_SPEECH_SECOND * speech_seconds(activity, stride, t, reach)
+            if reach - t >= min(MIN_PROGRESS, b - t) and (len(new) >= need or done and new and need < 3):  # a lone "Hello?" is all there is
                 kept = (new, reach, done, kind)
                 break
         if not kept:
@@ -156,6 +189,11 @@ def run_pass(engine, audio: np.ndarray, prompt: str, first: float, activity: np.
             head = [w for w in new if w["end"] <= t + LEAD]
             if len(head) >= 2 * MIN_LEAD_WORDS and (not native or sum(script_of(w["text"]) != "latin" for w in head) >= NATIVE_SHARE * len(head)):
                 primers.append({"start": max(0.0, head[0]["start"] - 0.2), "end": head[-1]["end"] + 0.2, "text": " ".join(w["text"] for w in head)})
+        if again := resaid(words, new):
+            if again[0] >= seeded[0]:
+                words = words[:again[0]]
+            else:  # the lead-in of a repair is not this decode's own: the copy goes
+                new = new[again[1]:]
         words += new
         spans.append([t, reach])
         t = reach
@@ -176,6 +214,19 @@ def block_cuts(duration: float, activity: np.ndarray | None, stride: float, targ
         cuts.append(round(float(t), 2))
         t += target
     return cuts + [duration]
+
+
+def switch_borders(cuts: list[float], words: list[dict]) -> list[float]:
+    """Block borders with one at every change of 'language' in Bodhan's words, so that one engine can write the Telugu and
+    another the Hindi beside it. Borders by the clock within NEAR_SWITCH of a change go, and so does a change that would
+    leave a block under SHORT_BLOCK. Words that name no language leave the borders as they are. Give it the words before retime."""
+    switches = [(a["end"] + b["start"]) / 2 for a, b in zip(words, words[1:]) if a.get("language") != b.get("language")]
+    kept = [c for c in cuts[1:-1] if all(abs(c - at) > NEAR_SWITCH for at in switches)]
+    out = [cuts[0]]
+    for at in sorted({*kept, *switches}):
+        if at - out[-1] >= SHORT_BLOCK and cuts[-1] - at >= SHORT_BLOCK:
+            out.append(at)
+    return out + [cuts[-1]]
 
 
 def align(a: list[str], b: list[str], ta, tb, band: float = BAND, chunk: int = 2000) -> list[tuple[int, int]]:
@@ -240,6 +291,16 @@ def _runs(pairs: list[tuple[int, int]]) -> list[tuple[int, int]]:
     return [(x, y) for x, y in pairs if any(all((x + k, y + k) in have for k in run) for run in ((-2, -1), (-1, 1), (1, 2)))]
 
 
+def _placed(own: np.ndarray, anchors: list[int], targets: list[float]) -> np.ndarray | None:
+    """New times for a decode's words, None without an anchor: its anchors at their targets, less those that would run backwards, every other
+    word between the anchors around it, and what comes before the first or after the last one moved along with it."""
+    keep = _rising(targets)
+    if not keep:
+        return None
+    at, to = own[[anchors[k] for k in keep]], np.array([targets[k] for k in keep])
+    return np.interp(own, at, to) + np.minimum(own - at[0], 0.0) + np.maximum(own - at[-1], 0.0)
+
+
 def retime(passes: dict[str, dict], memo: dict | None = None) -> dict[str, dict]:
     """The same decodes on one shared timeline (a copy; the input keeps its own times).
 
@@ -254,48 +315,62 @@ def retime(passes: dict[str, dict], memo: dict | None = None) -> dict[str, dict]
     were spoken in, some 15 s off; Whisper's word times missed for 6%. Every decode goes through the same map, so
     they stay lined up with each other. A second engine that shares little with the main one (the wrong language
     for the recording) is not used as a clock: with anchors a minute apart the map stretched the talk between
-    them and the vote got worse (word errors 33.1% -> 35.6% on the test file).
+    them and the vote got worse (word errors 33.1% -> 35.6% on the test file). One that shares little with the main
+    engine and much with Bodhan is: there it is the main engine that is off (two Telugu calls, 10 s late).
+
+    An engine without word times ('untimed', Bodhan) is placed last, on the finished timeline: by the second engine's
+    word where one lines up, else by the median of the others. Placed by all of them together, it followed the main
+    engine's late stamps where SraVaani lined up with Bodhan only: a third of the words of one call were 10 s off.
+    Where the second engine hears the recording well ('known'), the others place a word only near where it puts it: the
+    main engine's own times ran up to 42 s late in one Telugu call and took a seventh of the words with them.
     """
     memo = {} if memo is None else memo
     names = [n for n, p in passes.items() if p["words"]]
     keys = {n: [skeleton(w["text"]) for w in passes[n]["words"]] for n in names}
     own = {n: np.maximum.accumulate(np.array([w["start"] for w in passes[n]["words"]], dtype=float)) for n in names}
-    untimed = {n for n in names if passes[n].get("untimed")}  # an engine with no word times only takes times
-    seen = {n: [[] if n in untimed else [t] for t in own[n]] for n in names}
+    untimed = {n for n in names if passes[n].get("untimed")}
+    seen = {n: [[t] for t in own[n]] for n in names if n not in untimed}
+    beside = {n: [{} for _ in own[n]] for n in untimed}  # for each word of an untimed engine: the words that line up with it
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             if (a, b) not in memo:
                 memo[a, b] = _runs(align(keys[a], keys[b], own[a], own[b]))
             for x, y in memo[a, b]:
-                if b not in untimed:
+                if a in untimed or b in untimed:
+                    for n, i, other, j in ((a, x, b, y), (b, y, a, x)):
+                        if n in untimed and other not in untimed:
+                            beside[n][i][other] = j
+                else:
                     seen[a][x].append(own[b][y])
-                if a not in untimed:
                     seen[b][y].append(own[a][x])
     out = {n: {**p, "words": [dict(w) for w in p["words"]]} for n, p in passes.items()}
-    for n in names:
-        anchors = [i for i, times in enumerate(seen[n]) if len(times) > (0 if n in untimed else 1)]
-        targets = [float(np.median(seen[n][i])) for i in anchors]
-        keep = _rising(targets)
-        if not keep:
-            continue
-        at, to = own[n][[anchors[k] for k in keep]], np.array([targets[k] for k in keep])
-        starts = np.interp(own[n], at, to)
-        starts[own[n] < at[0]] += own[n][own[n] < at[0]] - at[0]  # before the first and after the last anchor: move along with it
-        starts[own[n] > at[-1]] += own[n][own[n] > at[-1]] - at[-1]
-        for w, s in zip(out[n]["words"], starts):
+
+    def move(n: str, starts: np.ndarray | None) -> None:
+        for w, s in zip(out[n]["words"], () if starts is None else starts):
             w["start"], w["end"] = round(float(s), 2), round(float(s + w["end"] - w["start"]), 2)
-    ticks = sorted({(out[n]["words"][i]["start"], float(own[n][i])) for n in names if passes[n].get("witness") and n not in untimed
+
+    for n in seen:
+        anchors = [i for i, times in enumerate(seen[n]) if len(times) > 1]
+        move(n, _placed(own[n], anchors, [float(np.median(seen[n][i])) for i in anchors]))
+    ticks = sorted({(out[n]["words"][i]["start"], float(own[n][i])) for n in seen if passes[n].get("witness")
                     for i, times in enumerate(seen[n]) if len(times) > 1})
     ticks = [ticks[k] for k in _rising([clock for _, clock in ticks])]
     ticks = [tick for tick, before in zip(ticks, [(-1.0, 0.0)] + ticks) if tick[0] > before[0]]  # one clock time per shared time
     fullest = max((len(passes[n]["words"]) for n in names if not passes[n].get("witness")), default=0)
-    if len(ticks) >= max(2.0, CLOCK_SHARE * fullest):
+    known = any(sum(any(passes[other].get("witness") for other in at) for at in found) >= KNOWN_SHARE * len(found) for found in beside.values())
+    if len(ticks) >= (2.0 if known else max(2.0, CLOCK_SHARE * fullest)):
         at, to = np.array(ticks).T
-        for p in out.values():
-            for w in p["words"]:
-                t = w["start"]
-                s = float(np.interp(t, at, to)) + min(t - at[0], 0.0) + max(t - at[-1], 0.0)
-                w["start"], w["end"] = round(s, 2), round(s + w["end"] - w["start"], 2)
+        for n in seen:
+            shared = np.array([w["start"] for w in out[n]["words"]])
+            move(n, own[n] if passes[n].get("witness") else
+                 np.interp(shared, at, to) + np.minimum(shared - at[0], 0.0) + np.maximum(shared - at[-1], 0.0))
+    for n in untimed:
+        by_clock, by_others = [{i: float(np.median(starts)) for i, at in enumerate(beside[n])
+                                if (starts := [out[other]["words"][j]["start"] for other, j in at.items() if bool(passes[other].get("witness")) == clock])}
+                               for clock in (True, False)]
+        rough = _placed(own[n], list(by_clock), list(by_clock.values())) if known else None
+        times = {**{i: t for i, t in by_others.items() if rough is None or abs(t - rough[i]) <= NEAR_CLOCK}, **by_clock}
+        move(n, _placed(own[n], sorted(times), [times[i] for i in sorted(times)]))
     return out
 
 
@@ -311,7 +386,9 @@ def latin_english(passes: dict[str, dict], band: float = 30.0) -> dict[str, dict
     """An untimed engine (Bodhan) writes English words in Indic script ('कल्चरल' for 'cultural'). Where a decode on
     the shared timeline has an English word in the same place, its Latin spelling is written instead: the same
     consonant skeleton lined up in order, or one letter apart between two words that did line up. Romanised Hindi or
-    Telugu in a decode ('hain', 'andi') is not taken for English (text.english_for). Give it retimed decodes."""
+    Telugu in a decode ('hain', 'andi') is not taken for English (text.english_for). Words of a model that writes
+    English in Latin letters itself ('own_latin', Bodhan Flex) are left as written: respelling them cost Telugu 1.5
+    points of strict CER on DiarBench tuning (screening log T2-21). Give it retimed decodes."""
     voters = [n for n, p in passes.items() if p["words"] and not p.get("witness")]
     out = dict(passes)
     for name, p in passes.items():
@@ -320,7 +397,7 @@ def latin_english(passes: dict[str, dict], band: float = 30.0) -> dict[str, dict
         words = [dict(w) for w in p["words"]]
         keys = [skeleton(w["text"]) for w in words]
         at = np.maximum.accumulate(np.array([w["start"] for w in words], dtype=float))
-        done = [script_of(w["text"]) == "latin" for w in words]
+        done = [script_of(w["text"]) == "latin" or w.get("own_latin", False) for w in words]
         for voter in voters:  # ponytail: the first decode with an English word there wins; votes if two ever disagree
             theirs = passes[voter]["words"]
             their_keys = [skeleton(w["text"]) for w in theirs]
@@ -375,15 +452,17 @@ class Mark(str):
 
 
 ROUTE_SHARE = 0.5  # share of an engine's Indic-script words in a block that must be in a script it writes
+NEXT_WORDS = 6  # how far to look on either side of a doubtful place for the script of the talk around it
 
 
 def _writes_here(said: list[dict], scripts: set[str]) -> bool:
     """True when most of the Indic-script words an engine heard in a block are in one of `scripts` (English words, in
-    Latin letters, do not count either way)."""
+    Latin letters, do not count either way), or a whole run of them is: where a Telugu and a Hindi sentence share a
+    block, the main engine writes the Telugu in Hindi or Latin letters (mixed test file, 22 Dec 2026)."""
     found = [script_of(w["text"]) for w in said]
     indic = [code for code in found if code not in ("latin", "other")]
     mine = sum(code in scripts for code in indic)
-    return mine >= 3 and mine >= ROUTE_SHARE * len(indic)
+    return mine >= 3 and (mine >= ROUTE_SHARE * len(indic) or any(code in scripts for _, code in script_runs(said)))
 
 
 SAME_SCRIPT = 0.8  # share of an untimed engine's Indic words in a block that must be in the script the others mostly used
@@ -490,13 +569,63 @@ def _seam(x: list[dict], y: list[dict], hi: int, lo: int, t: float, floor: int =
     return xs[i] + 1, ys[j] + 1
 
 
+HOLE = 2.0  # seconds without a written word, with HOLE_TALK seconds of talk in them, that are looked at again
+HOLE_TALK = 1.5
+HOLE_WORDS = 3  # a reading with fewer words than this does not fill one
+
+
+def holes(words: list[dict], activity: np.ndarray | None, stride: float) -> list[tuple[float, float]]:
+    """Stretches where someone talks and no word is written."""
+    if activity is None:
+        return []
+    found, now = [], 0.0
+    for start, end in [*((w["start"], w["end"]) for w in words), (len(activity) * stride,) * 2]:
+        if start - now >= HOLE and speech_seconds(activity, stride, now, start) >= HOLE_TALK:
+            found.append((now, start))
+        now = max(now, end)
+    return found
+
+
+def _unsaid(new: list[dict], beside: list[dict]) -> list[dict]:
+    """`new` without the passages of three words or more that `beside` has too: the same talk at a slightly other time."""
+    again = {i for i, _ in _runs(align(*([skeleton(w["text"]) for w in ws] for ws in (new, beside)), *([w["start"] for w in ws] for ws in (new, beside)), band=NEAR))}
+    return [w for i, w in enumerate(new) if i not in again]
+
+
+def _filled(words: list[dict], passes: dict[str, dict], activity: np.ndarray | None, stride: float) -> list[dict]:
+    """The vote takes one decode per block, and that decode may have skipped a sentence the others have. Such a hole is
+    written from one other reading, its words marked as nobody's but its own: in the script of the talk around it, the
+    timed writer first, then the reading the others share most with. A reading that loops fills nothing, and neither does
+    an engine that only votes. Tuning calls, 23 Dec 2026: Telugu strict CER 36.12 -> 35.50, Hindi 34.44 -> 34.36.
+    Known limit: at a join of two decodes the same talk, heard differently by both, can stand twice."""
+    for a, b in holes(words, activity, stride)[::-1]:
+        at = next((i for i, w in enumerate(words) if w["start"] >= b), len(words))
+        near = collections.Counter(c for w in words[max(0, at - NEXT_WORDS):at + NEXT_WORDS] if (c := script_of(w["text"])) not in ("latin", "other"))
+        said = {name: [w for w in p["words"] if a <= w["start"] < b and speech_seconds(activity, stride, max(w["start"] - 1, 0.0), w["end"] + 1) > 0]
+                for name, p in passes.items() if p.get("writes") or not p.get("witness")}  # a word far from any talk was made up
+        said = {name: _unsaid(ws, words[max(0, at - 25):at + 25]) for name, ws in said.items()}
+        said = {name: ws for name, ws in said.items() if HOLE_WORDS <= len(ws) <= MAX_WORDS_PER_SECOND * (b - a) and not _loops(ws)}
+        keys = {name: [skeleton(w["text"]) for w in ws] for name, ws in said.items()}
+
+        def rank(name):
+            same = bool(near) and sum(script_of(w["text"]) == near.most_common(1)[0][0] for w in said[name]) >= HOLE_WORDS
+            shared = sum(key in keys[other] for other in keys if other != name for key in keys[name])
+            return same, bool(passes[name].get("writes")) and not passes[name].get("untimed"), shared / len(keys[name])
+        if said:
+            name = max(said, key=rank)
+            words = words[:at] + [{**w, "support": 0, "pass": name} for w in said[name]] + words[at:]
+    return words
+
+
 def consensus(passes: dict[str, dict], cuts: list[float], activity: np.ndarray | None = None, stride: float = 0.01) -> tuple[list[dict], list[dict]]:
     """Per block keep the decode that agrees most with the others (the medoid), mark each of its words with how many
     other decodes contain it, and join neighbouring blocks at words both of their decodes have. Where the kept decode
     has words nobody else has and two others agree on different words in that place, theirs are written instead;
     where only one other differs, its reading rides along as 'other'. A decode votes on a block only where it
-    covered it, did not skip the talk and did not cram it. A flagged 'witness' (another engine) confirms words but
-    is never the text. Give it retimed decodes. Returns (words, block report rows)."""
+    covered it, did not skip the talk and did not cram it. A flagged 'witness' (another engine) confirms words and
+    is the text only where no decode has any: a word it alone heard is then marked as a guess like any other, and the
+    block still counts as unsettled. With `activity`, talk the kept decode has no word for is then written from another
+    reading (`_filled`). Give it retimed decodes. Returns (words, block report rows)."""
     passes = latin_english(passes)
     words = {name: p["words"] for name, p in passes.items()}
     starts = {name: np.maximum.accumulate(np.array([w["start"] for w in ws], dtype=float)) if ws else np.zeros(0) for name, ws in words.items()}
@@ -511,20 +640,40 @@ def consensus(passes: dict[str, dict], cuts: list[float], activity: np.ndarray |
         low, high = (-np.inf if number == 0 else t0), (np.inf if number == len(cuts) - 2 else t1)
         span = {name: (int(np.searchsorted(starts[name], low)), int(np.searchsorted(starts[name], high)))
                 for name, p in passes.items() if any(a <= mid < b for a, b in p["spans"])}
+        # the timed writer names the script even where it caught too few words to vote
+        heard = [words[name][lo:hi] for name, (lo, hi) in span.items() if passes[name].get("writes") and not passes[name].get("untimed")]
+        heard = [said for said in heard if sum(script_of(w["text"]) not in ("latin", "other") for w in said) >= 3]
         dense = {name: (lo, hi) for name, (lo, hi) in span.items()
                  if MIN_BLOCK_DENSITY * speech <= hi - lo <= MAX_WORDS_PER_SECOND * (t1 - t0)}
         if any(not passes[name].get("witness") for name in dense):  # else every decode is thin here: keep them, not only the other engine
             span = dense
         keys = {name: [Mark(w["text"]) for w in words[name][lo:hi]] for name, (lo, hi) in span.items()}
+
+        def script_heard(name):
+            """The other engines mostly wrote the script `name` writes here, or the timed writer alone did: in a recording that
+            holds Hindi and Telugu the main engine writes each in the other's letters at times, which kept Bodhan
+            out of 72 of 88 Telugu blocks of a two-hour file (word errors 43.7% against 34.8% for the same calls alone)."""
+            here = {o: words[o][slice(*span[o])] for o in span if not passes[o].get("untimed")}
+            return any(_same_script(words[name][slice(*span[name])], others) for others in [list(here.values()), *([said] for said in heard)])
+
         # an engine flagged to write a script ('writes') writes the blocks where it hears that script; every other decode
         # then only votes there
         routed = [name for name in span if passes[name].get("writes") and _writes_here(words[name][slice(*span[name])], passes[name]["writes"])
-                  and (not passes[name].get("untimed") or not _loops(words[name][slice(*span[name])])
-                       and _same_script(words[name][slice(*span[name])], [words[o][slice(*span[o])] for o in span if not passes[o].get("untimed") and o != name]))]
+                  and (not passes[name].get("untimed") or not _loops(words[name][slice(*span[name])]) and script_heard(name))]
+        # Bodhan is the better writer of every script it writes (Telugu strict CER alone: Flex 35.96, SraVaani 45.58):
+        # where it is routed the timed writer only votes. The timed writer keeps its say where it heard the script
+        # change inside the block (Bodhan picks one language per window and writes the Hindi there in Telugu letters),
+        # and it writes the blocks Bodhan loops in or is refused
+        timed = [name for name in routed if not passes[name].get("untimed")]
+        if len(timed) < len(routed) and not any(len(script_runs(words[name][slice(*span[name])])) > 1 for name in timed):
+            routed = [name for name in routed if passes[name].get("untimed")]
 
         def writer(name):
             return name in routed if routed else not passes[name].get("witness")
         candidates = [name for name in span if writer(name)]
+        alone = any(keys.values()) and not any(keys[name] for name in candidates)  # better another engine's words than none
+        if alone:
+            candidates = [name for name in span if keys[name]]
         if not candidates:
             continue
         times = {name: starts[name][lo:hi] for name, (lo, hi) in span.items()}
@@ -548,20 +697,31 @@ def consensus(passes: dict[str, dict], cuts: list[float], activity: np.ndarray |
         # ties go to the decode written in the scripts most decodes used (one that romanised Hindi loses), then the fuller one
         best = max(candidates, key=lambda a: (weight(a), -abs(latin(a) - usual), len(keys[a])))
         picks.append([number, best, *span[best]])
+        own = passes[best].get("writes") if routed and not passes[best].get("untimed") else None
+
+        def foreign(a, b):
+            """The place lies in talk the routed writer only votes on elsewhere: the Hindi beside its Telugu."""
+            low, high = span[best]
+            sides = words[best][max(low, a - NEXT_WORDS):a][::-1], words[best][b:min(high, b + NEXT_WORDS)]
+            near = [next((c for w in side if (c := script_of(w["text"])) not in ("latin", "other")), None) for side in sides]
+            return bool(own) and None not in near and not any(code in own for code in near)
         got, first = support(best), span[best][0]
+        if alone and (activity is None or speech < 1) and not any(got):  # engines make up a "Thank you" in silence
+            picks.pop()
+            continue
         total, sure, open_ = len(got), sum(1 for n in got if n), 0
         for at, a, b, readings in _disputes(got, hits[best], keys, keys[best]):
             backers = max(readings.values(), key=len)
             name, lo, hi = next((x for x in backers if writer(x[0])), backers[0])
-            if len(backers) >= 2 and writer(name):  # two others agree: theirs is written
+            if len(backers) >= 2 and (writer(name) or foreign(first + a, first + b)):  # two others agree: theirs is written
                 swaps[best, first + a] = (first + b, name, span[name][0] + lo, span[name][0] + hi, len(backers) - 1)
                 total, sure = total - (b - a) + hi - lo, sure - sum(1 for n in got[a:b] if n) + hi - lo
             elif at is not None:
                 theirs = _trimmed(words[name][span[name][0] + lo:span[name][0] + hi], words[best][first + a:first + b])
                 others[best, first + at] = " ".join(w["text"] for w in theirs)
                 open_ += 1
-        row.update({"pass": best, "agreement": round(overlap(best), 3), "words": total, "voters": len(keys), "decodes": len(candidates),
-                    "confirmed": round(sure / max(total, 1), 3), "disputed": open_, "routed": bool(routed)})
+        row.update({"pass": best, "agreement": round(overlap(best), 3), "words": total, "voters": len(keys), "decodes": 0 if alone else len(candidates),
+                    "confirmed": 0.0 if alone else round(sure / max(total, 1), 3), "disputed": open_, "routed": bool(routed)})
     for here, there in zip(picks, picks[1:]):
         if there[0] == here[0] + 1 and there[1] != here[1]:
             here[3], there[2] = _seam(words[here[1]], words[there[1]], here[3], there[2], cuts[there[0]], floor=here[2])
@@ -584,6 +744,7 @@ def consensus(passes: dict[str, dict], cuts: list[float], activity: np.ndarray |
                 word["other"] = others[name, i]
             final.append(word)
             i += 1
+    final = _filled(final, passes, activity, stride)
     now = 0.0
     for word in final:  # times never run backwards and never start before 0 s
         if word["start"] < now:

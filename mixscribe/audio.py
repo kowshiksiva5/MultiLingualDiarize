@@ -8,6 +8,7 @@ import soundfile as sf
 SR = 16000
 # highpass removes rumble under the voice band; dynaudnorm evens out near and far speakers without pumping.
 FILTERS = {"raw": None, "hp": "highpass=f=110,dynaudnorm=f=250:g=15:p=0.9"}
+SWITCH_SLACK = 0.6  # seconds around a change of language in which its quietest moment is looked for
 SPEECH_LEVEL_DB = -20.0  # where the loud end of the talk is put: 95th percentile of 25 ms frames, dBFS
 MAX_GAIN_DB = 45.0  # anything that needs more is noise, not quiet speech
 # Speech this close to the noise floor gets a denoised copy (denoise.py) for SraVaani and the third decode. The noisy
@@ -46,6 +47,28 @@ def quiet_cuts(audio: np.ndarray, longest: float, reach: float) -> list[tuple[in
         start = cut
     cuts.append((start, len(audio)))
     return cuts
+
+
+def language_cuts(audio: np.ndarray, runs: list[tuple[float, str]], longest: float, reach: float) -> list[tuple[int, int, str | None]]:
+    """Windows as quiet_cuts makes them that never hold two languages: (first sample, one past the last, language).
+    `runs`: [(from second, language)] as text.script_runs gives them. A switch sits at the quietest frame within
+    SWITCH_SLACK of its time; a run shorter than a second goes with the one after it, the last with the one before. With one run or none the windows
+    are those of quiet_cuts and the language is None (not known)."""
+    db, edges = frame_db(audio), [(0, runs[0][1] if len(runs) > 1 else None)]
+    hop = len(audio) / max(len(db), 1)
+    for at, language in runs[1:]:
+        lo, hi = int(max(at - SWITCH_SLACK, 0) * SR / hop), int((at + SWITCH_SLACK) * SR / hop)
+        if lo >= len(db):
+            break
+        cut = int((lo + int(np.argmin(db[lo:hi]))) * hop)
+        if cut - edges[-1][0] < SR:
+            edges[-1] = (edges[-1][0], language)
+        else:
+            edges.append((cut, language))
+    if len(edges) > 1 and len(audio) - edges[-1][0] < SR:
+        edges.pop()
+    return [(start + a, start + b, language) for (start, language), (end, _) in zip(edges, edges[1:] + [(len(audio), None)])
+            for a, b in quiet_cuts(audio[start:end], longest, reach)]
 
 
 def prepare(src: Path, workdir: Path, variants: list[str]) -> dict[str, Path]:

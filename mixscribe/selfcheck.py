@@ -5,15 +5,17 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
-from . import pipeline, speakers
-from .cli import claim, fitting, focus_plans, marked, render_srt, sample_windows
+from . import bodhan, feelings, pipeline, sounds, speakers
+from .cli import USUAL, claim, fitting, focus_plans, marked, recognised, render_markdown, render_srt, sample_windows, talk_windows, unexpected, with_sounds
 from .engines import looping_tail, prompt_for, reread_tail
-from .text import collapse_loops, english_for, loop_share, norm, script_of, script_runs, skeleton
+from .text import collapse_loops, english_for, loop_share, norm, script_of, romanise, script_runs, skeleton
 
 
 def run() -> int:
@@ -84,6 +86,17 @@ def run() -> int:
     engine = Scripted({(0, False): "gist"})
     got = pipeline.run_pass(engine, sound, "", 180.0, None, 0.01, primers=found, log=lambda *_: None)
     assert got["spans"][0][0] == 0.0 and engine.calls[0][:2] == (0, True) and len(sound) / pipeline.SR - got["spans"][-1][1] < 1
+    # A decode that reads its primer out again is thrown away, and the window is decoded another way.
+    class Reciting(Scripted):
+        def transcribe(self, clip, prompt, offset=0.0, lead_text="", lead_seconds=0.0):
+            got = super().transcribe(clip, prompt, offset, lead_text, lead_seconds)
+            if lead_text.startswith("primer"):
+                got["words"] = [{**w, "text": f"primer{i % 50}"} for i, w in enumerate(got["words"])]
+            return got
+    engine = Reciting({})
+    primer = {"start": 350.0, "end": 375.0, "text": " ".join(f"primer{i}" for i in range(50))}
+    got = pipeline.run_pass(engine, sound, "", 180.0, None, 0.01, primers=[primer], primer_first=True, log=lambda *_: None)
+    assert engine.calls[:2] == [(0, True, "ok"), (0, False, "ok")] and not any("primer" in w["text"] for w in got["words"])
     # One stretch decoded again: it starts from the given lead-in, and only its own words and span come back.
     engine = Scripted({})
     lead = [{"text": f"w{int(t * 2)}", "start": float(t), "end": float(t) + 0.4} for t in np.arange(180.0, 200.0, 0.5)]
@@ -111,7 +124,33 @@ def run() -> int:
     bodhan_words = [{"text": t, "start": 20.0 + i, "end": 20.5 + i} for i, t in enumerate("यह ट्रेलर बहुत अच्छा हैं देखो".split())]
     lined_up = pipeline.retime({"a": {"words": timed_words, "spans": [[0, 30]]}, "b": {"words": bodhan_words, "spans": [[0, 30]], "witness": True, "untimed": True}})
     assert [w["start"] for w in lined_up["a"]["words"]] == [w["start"] for w in timed_words] and abs(lined_up["b"]["words"][3]["start"] - 1.2) < 0.01
+    # Two decodes stamp a sentence 10 s late in Latin letters, which the timed second engine, right, does not line up
+    # with. The untimed engine lines up with all three and must be placed by the second engine, not by the two.
+    sentence, in_latin = "मैं कल सुबह दिल्ली जाकर उससे मिलूंगा".split(), "main kal subah dilli jakar usse milunga".split()
+    ten_late = [{"text": t, "start": 20.0 + i, "end": 20.5 + i} for i, t in enumerate(in_latin)]
+    on_time = [{"text": t, "start": 10.0 + i, "end": 10.5 + i} for i, t in enumerate(sentence)]
+    with mock.patch.object(pipeline, "align", lambda a, b, x, y: [] if {round(x[0]), round(y[0])} == {10, 20} else [(i, i) for i in range(len(a))]):
+        placed_last = pipeline.retime({"a": {"words": ten_late}, "b": {"words": ten_late}, "w": {"words": on_time, "witness": True},
+                                "u": {"words": [{**w, "start": 0.1 * i, "end": 0.1 * i + 0.1} for i, w in enumerate(on_time)], "witness": True, "untimed": True}})
+    assert [w["start"] for w in placed_last["u"]["words"]] == [w["start"] for w in on_time], placed_last["u"]["words"]
+    # The main engine is late all along and shares only three words with the second engine, which the untimed one knows
+    # well: the second engine's clock holds, though so few shared words are not enough by themselves.
+    main = [{"text": f"filler{chr(97 + i)}", "start": 30.0 + i, "end": 30.5 + i} for i in range(20)] + [{**w, "start": w["start"] + 10, "end": w["end"] + 10} for w in on_time[2:5]]
+    main.sort(key=lambda w: w["start"])
+    few = {"a": {"words": main}, "b": {"words": main}, "w": {"words": on_time, "witness": True}}
+    known = pipeline.retime({**few, "u": {"words": [{**w, "start": 0.1 * i, "end": 0.1 * i + 0.1} for i, w in enumerate(on_time)], "witness": True, "untimed": True}})
+    assert [w["start"] for w in known["u"]["words"]] == [w["start"] for w in on_time] and pipeline.retime(few)["w"]["words"][3]["start"] == 23.0
+    # The second engine hears the start and the end of a talk; the nine words between are lined up only with a decode
+    # that stamps them 40 s late. They stay between the two ends and do not push the end away.
+    talk = [{"text": a + "a" + b + "a", "start": 10.0 + i, "end": 10.5 + i} for i, (a, b) in enumerate((a, b) for a in "bdgk" for b in "lmnrs")][:17]
+    late = [{**w, "start": w["start"] + 40, "end": w["end"] + 40} for w in talk[5:14]]
+    near = pipeline.retime({"a": {"words": late}, "w": {"words": talk[:5] + talk[14:], "witness": True},
+                            "u": {"words": [{**w, "start": 0.1 * i, "end": 0.1 * i + 0.1} for i, w in enumerate(talk)], "witness": True, "untimed": True}})
+    assert max(abs(w["start"] - right["start"]) for w, right in zip(near["u"]["words"], talk)) < 0.5, near["u"]["words"]
     assert [w["text"] for w in pipeline.latin_english(lined_up)["b"]["words"]] == "यह trailer बहुत अच्छा हैं देखो".split()
+    # a model that writes English in Latin letters itself (Bodhan Flex marks its words) is not respelled from a decode
+    lined_up["b"]["words"] = [{**w, "own_latin": True} for w in lined_up["b"]["words"]]
+    assert [w["text"] for w in pipeline.latin_english(lined_up)["b"]["words"]] == [w["text"] for w in bodhan_words]
     hindi, telugu_letters = [{"text": t} for t in "यह बहुत अच्छा है".split()], [{"text": t} for t in "యహ బహుత్ అచ్ఛా హై".split()]
     assert pipeline._same_script(hindi, [hindi]) and not pipeline._same_script(telugu_letters, [hindi, hindi])
     assert not pipeline._same_script(hindi, [hindi, telugu_letters])  # the others hear two Indic languages there
@@ -172,11 +211,30 @@ def run() -> int:
     words, rows = pipeline.consensus(passes, [0.0, 30.0])
     assert rows[0]["pass"] in ("a", "b") and all(w["support"] >= 1 for w in words), rows
     # SraVaani's windows end at a pause: noise with a 0.3 s silence at 12.5 s is cut there, and no window runs past 15 s.
-    from .audio import SR, quiet_cuts
+    from .audio import SR, language_cuts, quiet_cuts
     noise = np.random.default_rng(0).normal(0, 0.1, 40 * SR).astype(np.float32)
     noise[int(12.5 * SR):int(12.8 * SR)] = 0
     cuts = quiet_cuts(noise, 15, 7.5)
+    assert [(a, b) for a, b, _ in language_cuts(noise, [], 15, 7.5)] == cuts == [(a, b) for a, b, _ in language_cuts(noise, [(0.0, "te")], 15, 7.5)]
     assert abs(cuts[0][1] / SR - 12.65) < 0.2 and all(b - a <= 15 * SR for a, b in cuts) and cuts[-1][1] == len(noise), cuts
+    # Bodhan's windows never hold two languages: a change heard at 12.4 s is cut in the silence near it, one under a second after
+    # another joins the next run, and no sound is left out.
+    by_language = language_cuts(noise, [(0.0, "te"), (12.4, "hi"), (25.0, "te"), (25.7, "hi")], 30, 15)
+    assert [w[2] for w in by_language] == ["te", "hi", "hi"] and abs(by_language[0][1] / SR - 12.65) < 0.2, by_language
+    assert [b for _, b, _ in by_language] == [*(a for a, _, _ in by_language[1:]), len(noise)] and by_language[0][0] == 0, by_language
+    assert len({w[2] for w in language_cuts(noise, [(0.0, "te"), (39.6, "hi")], 30, 15)}) == 1  # no window for the last blink of a file
+    # The vote gets a border at every change; one by the clock close to it goes, and so does a change that leaves a sliver.
+    spoken = [{"text": "x", "start": t, "end": t + 1.0, "language": code} for t, code in ((32, "te"), (33, "hi"), (44, "hi"), (45, "te"), (47, "hi"), (87, "hi"), (88, "te"))]
+    assert pipeline.switch_borders([0.0, 30.0, 60.0, 90.0], spoken) == [0.0, 33.0, 45.0, 60.0, 90.0], pipeline.switch_borders([0.0, 30.0, 60.0, 90.0], spoken)
+    # Who names the language of a stretch: Core where it is SURE, else SraVaani; stretches that then agree are one again.
+    from .bodhan import agreed_runs
+    class Core:  # sure of Telugu up to 13 s, unsure after
+        said = iter([("te", 1.0), ("te", 0.9), ("hi", 0.7), ("te", 0.99)])
+        def identify(self, audio, allowed_langs):
+            return [next(self.said)]
+    agreed = agreed_runs(Core(), noise, ["hi", "te"], [(0.0, "hi"), (10.0, "hi"), (20.0, "te"), (30.0, "hi")], 30)
+    assert [code for _, code in agreed] == ["te", "hi", "te"] and all(abs(at - t) < 0.7 for (at, _), t in zip(agreed, (0, 10, 20))), agreed
+    assert pipeline.switch_borders([0.0, 30.0, 60.0], [{k: w[k] for k in ("text", "start", "end")} for w in spoken]) == [0.0, 30.0, 60.0]
     # One script, different spelling, is a dispute, not a confirmation: two decodes say CEO, one says CIO.
     for right, wrong in (("CEO", "CIO"), ("కలం", "కాలం")):
         said = f"the new {right} joined the team on monday morning"
@@ -196,6 +254,32 @@ def run() -> int:
     hindi = {**voter("आज की meeting में हम budget पर बात करेंगे"), "witness": True, "writes": {"te"}}
     words, rows = pipeline.consensus({"a": voter("aaj ki meeting mein hum budget par baat karenge"), "b": voter("aaj ki meeting mein hum budget par baat karenge"), "s": hindi}, [0.0, 30.0])
     assert rows[0]["pass"] in ("a", "b"), rows
+    # Where the untimed writer (Bodhan) is routed it writes alone: the timed writer, though more decodes agree with it,
+    # votes. Where the timed writer heard the script change inside the block, it stays in and the agreement decides.
+    untimed = {**voter("ఈ రోజు meeting లో వాళ్ళు budget కోసం మాట్లాడాలి"), "witness": True, "writes": {"te"}}
+    words, rows = pipeline.consensus({"a": voter(latin), "b": voter(latin), "s": telugu, "u": untimed}, [0.0, 30.0])
+    assert rows[0]["pass"] == "s", rows  # as one more timed writer it loses the block on agreement
+    words, rows = pipeline.consensus({"a": voter(latin), "b": voter(latin), "s": telugu, "u": {**untimed, "untimed": True}}, [0.0, 30.0])
+    assert rows[0]["pass"] == "u", rows
+    more = " ఇంకా చాలా పని ఉంది మనకు అందరూ రేపు ఉదయం తొందరగా రావాలి అని చెప్పారు"
+    switch = {**voter("ఈ రోజు meeting లో మనం budget గురించి మాట్లాడాలి" + more + " आज की meeting में हम"), "witness": True, "writes": {"te"}}
+    one_script = {**voter("ఈ రోజు meeting లో వాళ్ళు budget కోసం మాట్లాడాలి" + more + " ఆజ్ కీ meeting మే హమ్"), "witness": True, "writes": {"te"}, "untimed": True}
+    mixed = latin + " inka chala pani undi manaku andaru repu udayam tondaraga ravali ani chepparu aaj ki meeting mein hum"
+    words, rows = pipeline.consensus({"a": voter(mixed), "b": voter(mixed), "s": switch, "u": one_script}, [0.0, 30.0])
+    assert rows[0]["pass"] == "s" and words[-1]["text"] == "हम", (rows, [w["text"] for w in words])
+    words, rows = pipeline.consensus({"a": voter(mixed), "b": voter(mixed), "s": {**switch, "words": switch["words"][:-4]}, "u": one_script}, [0.0, 30.0])
+    assert rows[0]["pass"] == "u", rows  # no change of script heard: Bodhan writes
+    # In a recording that also holds Hindi the main engine writes Telugu talk in Hindi letters: with the timed writer in Telugu,
+    # Bodhan still writes it. Hindi talk that Bodhan alone wrote in Telugu letters stays with the others.
+    in_hindi = voter("ई रोजु meeting लो मनम् budget गुरिंचि माट्लाडालि")
+    words, rows = pipeline.consensus({"a": in_hindi, "b": in_hindi, "s": telugu, "u": {**untimed, "untimed": True}}, [0.0, 30.0])
+    assert rows[0]["pass"] == "u", rows
+    words, rows = pipeline.consensus({"a": in_hindi, "b": in_hindi, "s": hindi, "u": {**untimed, "untimed": True}}, [0.0, 30.0])
+    assert rows[0]["pass"] in ("a", "b"), rows
+    # And Hindi that one decode has in Telugu letters and one in Latin is Bodhan's to write where the timed writer hears Hindi.
+    in_latin, in_telugu = voter("aaj ki meeting mein hum budget par baat karenge"), voter("ఆజ్ కీ meeting మే హమ్ budget పర్ బాత్ కరేంగే")
+    words, rows = pipeline.consensus({"a": in_latin, "b": in_telugu, "s": hindi, "u": {**hindi, "writes": {"te", "hi"}, "untimed": True}}, [0.0, 30.0])
+    assert rows[0]["pass"] == "u", rows
     # Script runs: a stray word in the other script is no switch; a real switch sits between the two runs.
     run = lambda text, t0=0.0: [{"text": x, "start": t0 + i, "end": t0 + i + 0.8} for i, x in enumerate(text.split())]
     assert script_runs(run("ఈ రోజు లో मैं మనం గురించి")) == [(0.0, "te")]
@@ -280,6 +364,32 @@ def run() -> int:
     busy = np.ones(3000, dtype=bool)
     words, rows = pipeline.consensus({"a": voter("only three words"), "w": {**voter(full), "witness": True}}, [0.0, 30.0], busy, 0.01)
     assert [w["text"] for w in words] == ["only", "three", "words"] and pipeline.thin(rows) == [(0.0, 30.0)], rows
+    # The kept decode skipped a sentence that others have: it is written from the timed writer, marked as heard by one only.
+    # A reading that loops fills nothing, a silent stretch stays empty, and what no reading has is reported.
+    line = [{"text": w, "start": 1.0 * i, "end": 1.0 * i + 0.5} for i, w in enumerate("మనం రేపు ఉదయం అక్కడికి వెళ్ళి వాళ్ళతో కూర్చుని మాట్లాడి డబ్బులు తీసుకొని ఇంటికి వద్దాం".split())]
+    gap = line[:4] + line[9:]
+    decodes = {"a": {"words": gap, "spans": [[0.0, 12.0]]}, "s": {"words": line, "spans": [[0.0, 12.0]], "witness": True, "writes": ("te",)}}
+    full_line = [w["text"] for w in line]
+    written = pipeline._filled(gap, decodes, busy, 0.01)
+    assert [w["text"] for w in written][:12] == full_line and {w["support"] for w in written[4:9]} == {0}, written
+    assert pipeline._filled(gap, decodes, np.zeros(3000, dtype=bool), 0.01) == gap
+    talking = np.ones(1200, dtype=bool)
+    talking[500:850] = False  # talk up to 5 s and from 8.5 s on: a word put at 6.5 s was made up
+    assert [w["start"] for w in pipeline._filled(gap, decodes, talking, 0.01)][4:8] == [4.0, 5.0, 8.0, 9.0]
+    late = {**decodes, "s": {**decodes["s"], "words": [{**w, "start": w["start"] + 4.0, "end": w["end"] + 4.0} for w in line]}}
+    assert pipeline._filled(gap, late, busy[:1200], 0.01) == gap  # the four words before the hole, said once, stand once
+    twice = {**decodes, "a": voter(" ".join(full_line)), "b": voter(" ".join(full_line))}
+    for name in "ab":
+        twice[name]["words"] = [dict(w) for w in gap]
+    assert [w["text"] for w in pipeline.consensus(twice, [0.0, 30.0], busy[:1200], 0.01)[0]] == full_line
+    looped = {**decodes, "s": {**decodes["s"], "words": [{**w, "text": "జై"} for w in line for _ in range(4)]}}
+    assert pipeline._filled(gap, looped, busy[:1200], 0.01) == gap and pipeline.holes(gap, busy[:1200], 0.01) == [(3.5, 9.0)]
+    # The timed writer caught three words of a block, too few to vote: they still name the script, and Bodhan writes it.
+    hindi = " ".join(["यह बात उन लोगों को कल शाम तक साफ बता देनी चाहिए"] * 2)
+    talk = {"a": voter(hindi), "b": voter(hindi), "s": {**voter("మనం రేపు ఉదయం"), "witness": True, "writes": ("te",)},
+            "u": {**voter(" ".join(full_line)), "witness": True, "untimed": True, "writes": ("te", "hi")}}
+    words, rows = pipeline.consensus(talk, [0.0, 30.0], busy, 0.01)
+    assert rows[0]["pass"] == "u", rows
     rows = [{"start": 0.0, "end": 30.0, "speech": 20, "voters": 2, "confirmed": 0.9}, {"start": 30.0, "end": 60.0, "speech": 20, "voters": 2, "confirmed": 0.5},
             {"start": 60.0, "end": 90.0, "speech": 20, "voters": 1, "confirmed": 0.0}, {"start": 90.0, "end": 120.0, "speech": 1, "voters": 0, "confirmed": 0.0}]
     assert pipeline.unsettled(rows) == [(30.0, 90.0)]
@@ -307,13 +417,93 @@ def run() -> int:
 
     assert "Hindi in Devanagari, Telugu in Telugu script and English in Latin script" in prompt_for(["hindi", "telugu", "english"])
     assert prompt_for(["english"]).startswith("Audio transcription.") and "Context terms: ESOP." in prompt_for(["hindi"], ["ESOP"])
+    # A Telugu and a Hindi sentence in one block: SraVaani writes the block for its run of Telugu; the Hindi beside it
+    # comes from the engines that write Hindi, where two of them agree against it.
+    tel, hin = "నేను రేపు ఆఫీసుకి వస్తాను", "मैं कल सुबह दफ्तर जाऊंगा और काम करूंगा"
+    both = {"a": {"words": timed(f"{romanise(tel)} {hin}"), "spans": [[0.0, 30.0]]}, "b": {"words": timed(f"{romanise(tel)} {hin}"), "spans": [[0.0, 30.0]]},
+            "sravaani": {"words": timed(f"{tel} {hin.replace('दफ्तर', 'बिस्तर')}"), "spans": [[0.0, 30.0]], "witness": True, "writes": ("te",)}}
+    words, rows = pipeline.consensus(both, [0.0, 30.0])
+    assert rows[0]["pass"] == "sravaani" and " ".join(w["text"] for w in words) == f"{tel} {hin}", " ".join(w["text"] for w in words)
+
+    # Which language: another one only when it is clearly heard; a doubtful or an Indian one keeps the usual three.
+    assert recognised({"es": 0.97, "pt": 0.02}) == ["spanish", "english"] and recognised({"es": 0.4, "hi": 0.3}) == USUAL
+    assert recognised({"en": 0.95}) == recognised({"ta": 0.9}) == recognised({}) == USUAL
+    assert unexpected({"ta": 0.9}) == "ta" and not any(unexpected(x) for x in ({"ta": 0.4}, {"te": 0.9}, {"es": 0.9}, {}))
+    assert talk_windows(None, 0.01, 50.0) == [(0.0, 30.0), (30.0, 50.0)] and len(talk_windows(None, 0.01, 3600.0)) == 6
+    assert skeleton("café") == skeleton("cafe") and skeleton("привет") and skeleton("привет") != skeleton("пока")
+
+    # Sounds take their place among the words, under whoever is talking; one far from all talk stands alone.
+    talk = [{"text": "that", "start": 1.0, "end": 1.2, "speaker": 1, "support": 1}, {"text": "one", "start": 1.3, "end": 1.5, "speaker": 1, "support": 1}]
+    shown = with_sounds(talk, [{"start": 1.25, "end": 1.9, "sound": "laughs"}, {"start": 60.0, "end": 100.0, "sound": "music"}])
+    assert [w["text"] for w in shown] == ["that", "[laughs]", "one", "[music, 40 s]"] and [w["speaker"] for w in shown] == [1, 1, 1, None]
+    # Feelings: a long turn is judged in pieces, and a turn is marked only when a feeling is likely enough over all of it.
+    long_turn = speakers.turns([{"text": "a", "start": i * 0.5, "end": i * 0.5 + 0.4, "speaker": 1} for i in range(60)] + [{"text": "b", "start": 40.0, "end": 41.0, "speaker": 0}])
+    cut = feelings.pieces(long_turn)
+    assert cut[0][0] == 0.0 and cut[-1][1] == 29.9 and all(feelings.SHORTEST <= b - a <= feelings.LONGEST for a, b in cut), cut
+    kept = [{"start": 0.0, "end": 10.0, "likely": {"happy": 0.9, "neutral": 0.1}}, {"start": 10.0, "end": 12.0, "likely": {"happy": 0.1, "neutral": 0.9}},
+            {"start": 20.0, "end": 30.0, "likely": {"happy": 0.1, "neutral": 0.9}}]
+    assert [feelings.feeling(kept, *x) for x in ((0.0, 12.0), (9.0, 12.0), (20.0, 30.0), (40.0, 41.0))] == ["happy", None, None, None]
+    # A chain that resumes too early hears the last sentences again: they stand once. A repair's lead-in is not its own.
+    heard = [{"text": "klmnprst"[i % 8] + "o" + "klmnprst"[i // 8] + "a", "start": float(i), "end": i + 0.5} for i in range(60)]
+    late_part = [{**w, "start": w["start"] + 15, "end": w["end"] + 15} for w in heard[30:]]
+    assert pipeline.resaid(heard[:45], late_part) == (30, 15) and pipeline.resaid(heard[:30], late_part) is None
+    assert pipeline.resaid(heard[:10] + heard[:45], heard[:10] + late_part[20:]) is None  # one phrase of it again is talk
+
+    class Resumes:
+        def __init__(self): self.answers = [(heard[:45], "loop"), (late_part, "end")]
+        def transcribe(self, *_, **__):
+            words, stopped = self.answers.pop(0)
+            return {"words": words, "stopped": stopped}
+    whole = pipeline.run_pass(Resumes(), np.zeros(75 * 16000, dtype=np.float32), "", 75.0, None, 0.08, log=lambda *_: None)["words"]
+    assert [w["text"] for w in whole] == [w["text"] for w in heard], len(whole)
+
+    # Without the model's answer the feelings step fails cleanly: nothing is kept that a later run would take for one.
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(bodhan, "python", lambda: "/usr/bin/true"):
+        try:
+            feelings.judged(Path("x.wav"), [[0.0, 5.0]], Path(folder) / "feelings.json")
+        except RuntimeError:
+            assert not list(Path(folder).iterdir())
+        else:
+            raise AssertionError("a feelings step without an answer went unnoticed")
+    # A sound goes to the voice heard in it, not to the nearest speaker; between two speakers it is nobody's.
+    diar = {"stride": 0.5, "probs": np.array([[0.9, 0.0]] * 4 + [[0.0, 0.9]] * 2 + [[0.0, 0.0]] * 4)}
+    assert [speakers.voice_at(diar, *x) for x in ((0.0, 1.0), (2.0, 2.4), (3.5, 4.5), (9.0, 9.5))] == [0, 1, None, None]
+    two = [talk[0], {**talk[1], "start": 2.0, "end": 2.4, "speaker": 0}]
+    laughs = [with_sounds(two, [{"start": 1.4, "end": 1.9, "sound": "laughs", "speaker": who}])[1]["speaker"] for who in (None, 0)]
+    assert laughs == [None, 0], laughs
+    # What another engine heard where no decode has a word is written, as a guess, and the block stays open; a word
+    # only one engine hears in silence is not. A lone "Hello?" is kept although it is under a word a second.
+    hello = [{"text": "hello", "start": 0.5, "end": 0.9}]
+    heard_by = lambda *engines, quiet=None: pipeline.consensus(
+        {"a": {"words": [], "spans": []}, **{f"w{i}": {"words": words, "spans": [[0.0, 20.0]], "witness": True} for i, words in enumerate(engines)}},
+        [0.0, 20.0], quiet, 0.01)
+    awake, silent = np.ones(2000, dtype=bool), np.zeros(2000, dtype=bool)
+    (alone, rows), (both, _) = heard_by(hello, quiet=awake), heard_by(hello, hello, quiet=silent)
+    assert [(w["text"], w["support"]) for w in alone] == [("hello", 0)] and pipeline.unsettled(rows) == [(0.0, 20.0)], (alone, rows)
+    assert [(w["text"], w["support"]) for w in both] == [("hello", 1)] and not heard_by(hello, quiet=silent)[0] and not heard_by(hello)[0]
+
+    class Hello:
+        def transcribe(self, *_, **__):
+            return {"words": hello, "stopped": "end"}
+    assert pipeline.run_pass(Hello(), np.zeros(3 * pipeline.SR, dtype=np.float32), "", 180.0, None, 0.01, log=lambda *_: None)["words"] == hello
+    empty = render_markdown([], {}, "x", {"confirmed_share": 0.0, "not_settled": [], "left_out": ["sounds"]}, [{"engine": "w", "words": hello}])
+    assert "**Not in this transcript:** sounds." in empty and "No talk was found." in empty and "⟨hello⟩" in empty
+    page = render_markdown(shown, {1: "Me"}, "x", {"confirmed_share": 1.0, "not_settled": [], "left_out": []}, [])
+    assert "**[00:01] Me:** that [laughs] one" in page and "**[01:00]** [music, 40 s]" in page and "[laughs]" in render_srt(shown, {})
+    flicker = np.zeros(250)
+    flicker[50:100], flicker[103:120], flicker[200] = 0.9, 0.8, 0.99
+    assert sounds.spans(flicker, 0.04) == [(2.0, 4.8, 0.9)]  # a short gap is bridged, a single frame is not a sound
+
+    half_silent = np.concatenate([np.zeros(16000 * 10), np.full(16000 * 10, 0.01)]).astype(np.float32)
+    quiet = sounds.muted(np.full((2 * sounds.FRAMES, 3), 0.9), half_silent)
+    assert not quiet[:sounds.FRAMES].any() and quiet[sounds.FRAMES:].min() == 0.9  # digital silence is not music
+
     from .cli import seconds
     assert seconds("05:10") == 310 and seconds("1:02:03") == 3723
     # Near the start of a recording the extra decodes of `focus` would begin at 0 s more than once: each is made once.
     assert len(focus_plans(600.0, ["hp", "raw"], 8)) == 8 and focus_plans(30.0, ["hp", "raw"], 8) == [("hp", 0.0), ("raw", 0.0)]
     assert "None" not in render_srt([{"text": "hello", "start": 1.0, "end": 1.4, "speaker": None}], {})
     # A recording 40 dB too quiet comes out of the audio step at the standard level, in every variant (needs ffmpeg).
-    import tempfile
     import soundfile as sf
     from . import audio
     with tempfile.TemporaryDirectory() as folder:

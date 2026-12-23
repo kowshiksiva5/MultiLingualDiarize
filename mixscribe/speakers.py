@@ -41,6 +41,13 @@ def assign(words: list[dict], diar: dict) -> None:
     _settle(words)
 
 
+def voice_at(diar: dict, start: float, end: float) -> int | None:
+    """Whose voice the speaker model hears most in a stretch, None when it hears nobody."""
+    probs, a = diar["probs"], int(start / diar["stride"])
+    mean = probs[a:max(a + 1, int(np.ceil(end / diar["stride"])))].mean(0) if probs.shape[1] and a < len(probs) else np.zeros(0)
+    return int(mean.argmax()) if mean.size and mean.max() >= 0.3 else None
+
+
 def _settle(words: list[dict], reach: float = 2.0, island: int = 2) -> None:
     """Word times are good to a syllable or two, so labels flicker at turn edges. A word that fell in a silent frame
     takes the speaker of the nearest labelled word within `reach` seconds (the earlier one first); one or two words

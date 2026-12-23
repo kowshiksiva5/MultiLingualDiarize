@@ -1,9 +1,12 @@
 """Screen a candidate speech engine on its own: decode a recording in windows cut at quiet points, write timed words
 [{text, start, end}], score them with strict.py. Screening uses the tuning file only, never the held-out set.
 
-Usage: engines_eval.py <sravaani|bodhan|indicconformer> <audio> <out.json> [--languages telugu,hindi] [--window 30]
-       engines_eval.py diarbench <sravaani|bodhan|indicconformer> <run name> <tune|heldout> [--window 15]"""
+Usage: engines_eval.py <engine> <audio> <out.json> [--languages telugu,hindi] [--window 30]
+       engines_eval.py diarbench <engine> <run name> <tune|heldout> [--window 15]
+Engines: sravaani, bodhan, indicconformer, flex, hima, koyal600, koyal120. Each runs under the Python environment its
+function or its engine_<name>.py file names."""
 import functools
+import importlib
 import json
 import sys
 import time
@@ -34,10 +37,10 @@ def sravaani(audio: np.ndarray, languages: list[str], longest: float, lock: bool
 
 
 def bodhan(audio: np.ndarray, languages: list[str], longest: float) -> list[dict]:
-    """Bodhan Indic-Transcribe Core, as mixscribe runs it (mixscribe.bodhan). Run this script with
+    """Bodhan as mixscribe runs it (mixscribe.bodhan): Core, and Flex on Telugu windows. Run this script with
     ~/.cache/mixscribe-ext/bodhan-venv/bin/python: under transformers 5.x its generation returns garbage."""
     from mixscribe.bodhan import transcribe
-    return transcribe(audio, [CODES[name] for name in languages], longest)
+    return transcribe(audio, [CODES[name] for name in languages], window=longest)
 
 
 @functools.cache
@@ -59,8 +62,18 @@ def indicconformer(audio: np.ndarray, languages: list[str], longest: float) -> l
     return words
 
 
-ENGINES = {"sravaani": sravaani, "bodhan": bodhan, "indicconformer": indicconformer}
-GIVEN_LANGUAGE = {"indicconformer"}  # engines that cannot identify or switch languages
+def external(module: str, function: str = "transcribe"):
+    """An engine kept in a file of its own (eval-scripts/engine_<name>.py), imported only when it is asked for."""
+    def run(audio: np.ndarray, languages: list[str], longest: float) -> list[dict]:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        return getattr(importlib.import_module(module), function)(audio, languages, longest)
+    return run
+
+
+ENGINES = {"sravaani": sravaani, "bodhan": bodhan, "indicconformer": indicconformer, "flex": external("engine_flex"),
+           "hima": external("engine_hima"), "koyal600": external("engine_koyal", "transcribe600"),
+           "koyal120": external("engine_koyal", "transcribe120")}
+GIVEN_LANGUAGE = {"indicconformer", "koyal600", "koyal120"}  # engines that cannot identify or switch languages
 
 def diarbench(engine: str, name: str, which: str, longest: float) -> None:
     """Every DiarBench sample of a set, written where diarbench_run.py score reads runs (languages left open, as
